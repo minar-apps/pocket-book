@@ -150,7 +150,7 @@ const AI_WORKER_URL = "";
 // revalidate): the first access after a push can still serve the previous
 // version, and only later accesses get the new one. That is why snippets
 // are precomputed in the data (c.s) and why the version is shown in More.
-const APP_VERSION = "pb-v10";
+const APP_VERSION = "pb-v11";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("pb_" + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem("pb_" + k, JSON.stringify(v)) } catch {} } };
 let D, BY = {}, T = {}, BODY = {}, F = { src: "all", kind: "all" };
@@ -284,7 +284,7 @@ function search(q, topic) {
 // if the CDN/model fails, keyword results stay on screen with a message.
 let SMART = store.get("smart", false);
 let VEC = null, vecPromise = null, pipePromise = null, vecState = "unknown"; // unknown | ok | missing | error
-let smartRunning = false;
+let smartRunning = false, smartPromise = null, smartQ = null; // shared in-flight Smart pipeline (round 6)
 function setSmartUI(msg, isErr) { const el = $("#smartSt"); if (el) { el.textContent = msg || ""; el.classList.toggle("err", !!isErr); } }
 // Round 5 — Smart Search status ownership. Two first-load bugs:
 // (1) The "Checking Smart Search…" text was wiped the instant it was set:
@@ -364,16 +364,24 @@ function loadPipeline(onProgress) {
   })();
   return pipePromise;
 }
-async function smartSearch(q) {
-  if (smartRunning) return null;
-  smartRunning = true; smartInc(); // route() must not wipe the status while the model loads
-  // NAV guard: this pipeline takes seconds (model download + embedding).
-  // Every status write below must only land if the user is STILL on the
-  // search view that started it — otherwise a late "Smart Search: N meaning
-  // matches" lands on Home / a card / More after the user navigated away.
-  // (results() already guards writing #sres with NAV; the status text was
-  // the unguarded leak.) The returned list is still checked by results().
-  const my = NAV; const sui = (m, e) => { if (my === NAV) setSmartUI(m, e); };
+function smartSearch(q) {
+  // Round 6: a same-query re-render (e.g. the enrichment re-render in
+  // results(), ~300ms after the search renders) must not orphan the
+  // pipeline — it used to bump NAV, discarding BOTH the "N meaning
+  // matches" count and the top matches, and the re-render's own call
+  // returned null because smartRunning was set, so nothing re-subscribed.
+  // If a pipeline is already running for THIS query, share its promise;
+  // a different query in flight still returns null (keyword results stay).
+  if (smartRunning) return smartQ === q ? smartPromise : null;
+  smartRunning = true; smartQ = q; smartInc(); // route() must not wipe the status while the model loads
+  // Round 6: status writes are validated against the CURRENT view, not a
+  // NAV captured at pipeline start — a same-query re-render bumps NAV, so
+  // a captured token discarded the count. The hash check still blocks
+  // writes onto Home / a card / More / a different query (the round-3/4
+  // stale-status fix: the status must never land on another view).
+  const onView = () => decodeURIComponent(location.hash.slice(1) || "") === "/s/" + q;
+  const sui = (m, e) => { if (onView()) setSmartUI(m, e); };
+  smartPromise = (async () => {
   try {
     sui("Checking Smart Search…");
     if (!await checkVectors()) { sui(vecState === "missing" ? "Smart Search unavailable — vectors not built yet." : "Smart Search couldn’t be reached — showing keyword results.", true); return null; }
@@ -395,7 +403,15 @@ async function smartSearch(q) {
   } catch (e) {
     sui("Smart Search couldn’t load (" + (e && e.message ? e.message : "network error") + "). Showing keyword results.", true);
     return null;
-  } finally { smartRunning = false; smartDec(); }
+  } finally {
+    smartRunning = false; smartPromise = null; smartQ = null;
+    // Round 6: only clear the status if the user has left this search —
+    // the old smartDec() cleared on ANY NAV change, so a same-query
+    // re-render wiped the count the pipeline had just written.
+    if (--smartBusy === 0 && !onView()) setSmartUI("");
+  }
+  })();
+  return smartPromise;
 }
 function hl(text, q) {
   let h = esc(text); const Q = terms(q); const ws = Q.list.flatMap(t => t.alts || []).filter(w => w.length > 2).sort((a, b) => b.length - a.length).slice(0, 12);
@@ -537,8 +553,15 @@ function results(q) {
   if (trySmart) trySmart.onclick = () => { SMART = true; store.set("smart", true); const t = $("#smart"); if (t) t.checked = true; route(); };
   if (SMART) {
     setSmartUI("Running Smart Search…");
-    smartSearch(q).then(smartList => {
-      if (my !== NAV) return; // user navigated on: never write into the new view
+    // Round 6: no NAV guard here — a same-query re-render (enrichment)
+    // bumps NAV while the pipeline is running, and the old guard discarded
+    // the top matches. The hash check below still blocks writes after the
+    // user navigates to Home / a card / a different query. smartSearch()
+    // returns the shared promise when a pipeline for this query is already
+    // running, or null when one runs for a different query — never .then
+    // a null.
+    const sp = smartSearch(q);
+    if (sp) sp.then(smartList => {
       if (!smartList) return; // load failed or vectors missing: keyword results stay
       if (decodeURIComponent(location.hash.slice(1) || "") !== "/s/" + q) return; // user navigated on
       const box = $("#sres"); if (!box) return;

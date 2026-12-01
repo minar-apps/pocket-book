@@ -7,7 +7,7 @@
 // URL is served fresh. A stale plain sw.js pinned the old worker and its
 // old cached index.html/data, which is how pre-clean data kept reappearing
 // live after the data was fixed.
-const VERSION = "pb-v10";
+const VERSION = "pb-v11";
 const SHELL = ["./", "index.html", "data/index.json", "manifest.json", "icon-180.png", "icon-192.png", "icon-512.png",
   "guide/index.html", "guide/img/home.jpg", "guide/img/search.jpg", "guide/img/filter.jpg", "guide/img/topic.jpg", "guide/img/card.jpg", "guide/img/refs.jpg", "guide/img/scans.jpg", "guide/img/study.jpg", "guide/img/more.jpg"];
 self.addEventListener("install", e => {
