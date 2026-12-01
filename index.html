@@ -140,6 +140,13 @@ const $ = s => document.querySelector(s), V = $("#view");
 // To enable, paste the deployed Worker URL here, e.g. "https://pocket-book-ai.<subdomain>.workers.dev".
 // The API key lives ONLY as a Worker env secret — never in this file.
 const AI_WORKER_URL = "";
+// App version — MUST match VERSION in sw.js; bump both together on every
+// release. The service worker is registered with this version in its URL
+// (sw.js?v=pb-v9) because the branch preview host caches plain sw.js stale
+// (it served pb-v7 long after pb-v8 was pushed) while a ?v= URL is served
+// fresh — a stale plain sw.js pinned the old worker AND its old cached
+// index.html/data, which is how pre-clean data kept reappearing live.
+const APP_VERSION = "pb-v9";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("pb_" + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem("pb_" + k, JSON.stringify(v)) } catch {} } };
 let D, BY = {}, T = {}, BODY = {}, F = { src: "all", kind: "all" };
@@ -163,7 +170,9 @@ const arWrap = h => String(h).replace(AR_RUN, m => `<span class="arb" lang="ar">
 // spaces and apostrophes. Code fragments, CSS/JS, footnote-style `word*`, list-leading `*`,
 // `* \x07` separators and anything with *, <, {, }, ;, = or control chars is left exactly as-is.
 const md = h => String(h).replace(/\*\*([\p{L}'’ ]+?)\*\*/gu, "<strong>$1</strong>").replace(/\*([\p{L}'’]+(?: [\p{L}'’]+)*)\*/gu, "<em>$1</em>");
-// Generous safety cap only, always at a word boundary with an ellipsis; visual truncation is the CSS line-clamp.
+// Generous safety cap only, always at a word boundary with an ellipsis.
+// (There is no CSS line-clamp on .row .s anymore: the clamp cut visually
+// mid-word. snippet()/row() pre-truncate in JS to a word boundary instead.)
 const wordCap = (t, n) => { t = String(t || ""); if (t.length <= n) return t; const cut = t.slice(0, n); const sp = cut.lastIndexOf(" "); return (sp > 0 ? cut.slice(0, sp) : cut) + "…"; }; // always ends at a word boundary (never mid-word) when any space exists; only a single unbroken token is cut raw
 const AR_STRIP = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
 const norm = s => String(s || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[āáà]/g, "a").replace(/[īí]/g, "i").replace(/[ūú]/g, "u").replace(/[ḥ]/g, "h").replace(/[ṣ]/g, "s").replace(/[ḍ]/g, "d").replace(/[ṭ]/g, "t").replace(/[ẓ]/g, "z").replace(/ʿ|ʾ/g, "");
@@ -282,16 +291,20 @@ function checkVectors(retry = 0) { // cheap GET probe only; never downloads vect
   // a transient failure is retried once, never permanently disabling.
   // Only a 404 means vectors were not built — any other failure is a
   // network/transient error and must not say "not built yet".
+  // NAV guard: this probe is async — if the user navigates away while it
+  // is in flight, its status text must not land on the new view (a stale
+  // "Smart Search: N meaning matches" used to persist on Home / card pages).
+  const my = NAV; const sui = (m, e) => { if (my === NAV) setSmartUI(m, e); };
   if (vecState === "ok") return Promise.resolve(true);
   if (vecState === "missing") return Promise.resolve(false);
-  setSmartUI("Checking Smart Search…");
+  sui("Checking Smart Search…");
   const transient = () => {
     vecState = "error";
     if (retry < 1) {
-      setSmartUI("Checking Smart Search… — retrying");
+      sui("Checking Smart Search… — retrying");
       return new Promise(res => setTimeout(() => res(checkVectors(retry + 1)), 3000));
     }
-    setSmartUI("Smart Search couldn’t be reached right now — it will retry when you turn it on.", true);
+    sui("Smart Search couldn’t be reached right now — it will retry when you turn it on.", true);
     return false;
   };
   return fetch("data/vectors.json").then(async r => {
@@ -300,11 +313,11 @@ function checkVectors(retry = 0) { // cheap GET probe only; never downloads vect
       vecState = "missing";
       SMART = false; store.set("smart", false);
       const t = $("#smart"); if (t) { t.checked = false; t.disabled = true; }
-      setSmartUI("Smart Search unavailable — vectors not built yet.", true);
+      sui("Smart Search unavailable — vectors not built yet.", true);
       return false;
     }
     if (!r.ok) return transient();
-    vecState = "ok"; setSmartUI(""); return true;
+    vecState = "ok"; sui(""); return true;
   }).catch(() => transient());
 }
 function loadVectors() {
@@ -328,13 +341,20 @@ function loadPipeline(onProgress) {
 async function smartSearch(q) {
   if (smartRunning) return null;
   smartRunning = true;
+  // NAV guard: this pipeline takes seconds (model download + embedding).
+  // Every status write below must only land if the user is STILL on the
+  // search view that started it — otherwise a late "Smart Search: N meaning
+  // matches" lands on Home / a card / More after the user navigated away.
+  // (results() already guards writing #sres with NAV; the status text was
+  // the unguarded leak.) The returned list is still checked by results().
+  const my = NAV; const sui = (m, e) => { if (my === NAV) setSmartUI(m, e); };
   try {
-    setSmartUI("Checking Smart Search…");
-    if (!await checkVectors()) { setSmartUI(vecState === "missing" ? "Smart Search unavailable — vectors not built yet." : "Smart Search couldn’t be reached — showing keyword results.", true); return null; }
+    sui("Checking Smart Search…");
+    if (!await checkVectors()) { sui(vecState === "missing" ? "Smart Search unavailable — vectors not built yet." : "Smart Search couldn’t be reached — showing keyword results.", true); return null; }
     const vec = await loadVectors();
-    setSmartUI("Loading meaning model (~25 MB, first time only)…");
-    const pipe = await loadPipeline(p => { if (p.status === "progress" && p.file) setSmartUI("Loading meaning model… " + p.file.split("/").pop() + " " + Math.round(p.progress || 0) + "%"); });
-    setSmartUI("Understanding your question…");
+    sui("Loading meaning model (~25 MB, first time only)…");
+    const pipe = await loadPipeline(p => { if (p.status === "progress" && p.file) sui("Loading meaning model… " + p.file.split("/").pop() + " " + Math.round(p.progress || 0) + "%"); });
+    sui("Understanding your question…");
     const out = await pipe(q, { pooling: "mean", normalize: true });
     const qv = out.data; // Float32Array[384], L2-normalised
     const scored = [];
@@ -344,10 +364,10 @@ async function smartSearch(q) {
       if (s > 0.25) scored.push([s, vec.ids[i]]);
     }
     scored.sort((a, b) => b[0] - a[0]);
-    setSmartUI(scored.length ? "Smart Search: " + scored.length + " meaning match" + (scored.length === 1 ? "" : "es") + " (score > 0.25)." : "Smart Search found no close meaning match — try different words.");
+    sui(scored.length ? "Smart Search: " + scored.length + " meaning match" + (scored.length === 1 ? "" : "es") + " (score > 0.25)." : "Smart Search found no close meaning match — try different words.");
     return scored.slice(0, 10).map(([, id]) => BY[id]).filter(Boolean);
   } catch (e) {
-    setSmartUI("Smart Search couldn’t load (" + (e && e.message ? e.message : "network error") + "). Showing keyword results.", true);
+    sui("Smart Search couldn’t load (" + (e && e.message ? e.message : "network error") + "). Showing keyword results.", true);
     return null;
   } finally { smartRunning = false; }
 }
@@ -616,6 +636,14 @@ function route() {
   NAV++; closeLightbox(); // a new view invalidates any pending card() body() and closes an open scan lightbox
   const h = decodeURIComponent(location.hash.slice(1) || "/"); const p = h.split("/").filter(Boolean);
   const q = $("#q").value.trim();
+  // Every route change starts clean: a Smart Search status ("Smart Search:
+  // N meaning matches") is written by an async pipeline that can resolve
+  // AFTER the user navigates away, so clear it here on every route — the
+  // search view re-sets it itself when it is actually running. Likewise
+  // the search box must not carry a stale query onto card / topic / More /
+  // Saved / Study pages (only #/s/... syncs it from the hash, below).
+  setSmartUI("");
+  if (p[0] !== "s") { $("#q").value = ""; const clr = $("#clr"); if (clr) clr.style.display = "none"; }
   $("#fchips").style.display = (p[0] === "c" || p[0] === "more" || p[0] === "study" || p[0] === "saved") ? "none" : "flex";
   if (p[0] === "c") return card(p[1]);
   if (p[0] === "t") return topic(p[1], p[2] || "");
@@ -666,7 +694,12 @@ applyPrefs();
   checkVectors();
 })();
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
+  // Register with the app version in the URL: the preview host caches plain
+  // sw.js stale (it served pb-v7 after pb-v8 was pushed) while a ?v= URL is
+  // served fresh, so a plain registration pinned the old worker — and its
+  // old cache, with pre-clean data — indefinitely. Keep APP_VERSION and
+  // sw.js VERSION in step.
+  navigator.serviceWorker.register("sw.js?v=" + APP_VERSION, { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
   let reloaded = false; const hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && hadSW) { reloaded = true; location.reload(); } });
 }
