@@ -12,11 +12,11 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Noto+Naskh+Arabic:wght@400;700&family=Noto+Nastaliq+Urdu&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f4ee;--card:#fff;--ink:#1b2422;--mute:#5d6b68;--line:#e3dfd4;--acc:#0f5c55;--acc2:#e7f1ef;--gold:#b0862f;--mark:#fbe7a6;--shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);--fs:16px}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111716;--card:#1a2321;--ink:#e8eeec;--mute:#9aaba7;--line:#2b3734;--acc:#5fc2b5;--acc2:#1f3532;--gold:#d8b25e;--mark:#5a4a14;--shadow:none}}
-:root[data-theme=dark]{--bg:#111716;--card:#1a2321;--ink:#e8eeec;--mute:#9aaba7;--line:#2b3734;--acc:#5fc2b5;--acc2:#1f3532;--gold:#d8b25e;--mark:#5a4a14;--shadow:none}
+:root{--bg:#f6f4ee;--card:#fff;--ink:#1b2422;--mute:#5d6b68;--line:#e3dfd4;--acc:#0f5c55;--acc2:#e7f1ef;--gold:#b0862f;--mark:#fbe7a6;--shadow:0 1px 2px rgba(0,0,0,.06),0 2px 8px rgba(0,0,0,.04);--fs:16px;--on-acc:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#111716;--card:#1a2321;--ink:#e8eeec;--mute:#9aaba7;--line:#2b3734;--acc:#5fc2b5;--acc2:#1f3532;--gold:#d8b25e;--mark:#5a4a14;--shadow:none;--on-acc:#111716}}
+:root[data-theme=dark]{--bg:#111716;--card:#1a2321;--ink:#e8eeec;--mute:#9aaba7;--line:#2b3734;--acc:#5fc2b5;--acc2:#1f3532;--gold:#d8b25e;--mark:#5a4a14;--shadow:none;--on-acc:#111716}
 *{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:var(--fs)/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;padding-bottom:calc(64px + env(safe-area-inset-bottom))}
 a{color:var(--acc)}button{font:inherit;color:inherit}
@@ -27,21 +27,24 @@ header{position:sticky;top:0;z-index:20;background:var(--bg);padding:calc(8px + 
 .sbox{position:relative}
 .sbox input{width:100%;font-size:17px;padding:12px 40px 12px 40px;border:1.5px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);outline:none}
 .sbox input:focus{border-color:var(--acc)}
+input[type="search"]::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none}
+.sbox .ic svg{width:18px;height:18px;display:block}
 .sbox .ic{position:absolute;left:13px;top:50%;transform:translateY(-50%);color:var(--mute);pointer-events:none}
 .sbox .clr{position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:none;font-size:20px;color:var(--mute);padding:6px 10px;display:none}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}.chips::-webkit-scrollbar{display:none}
 .chip{flex:none;border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13.5px;white-space:nowrap;cursor:pointer}
-.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.chip.on{background:var(--acc);border-color:var(--acc);color:var(--on-acc)}
 main{max-width:760px;margin:0 auto;padding:12px 14px}
 h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--mute);margin:18px 2px 8px}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-@media(min-width:620px){.grid{grid-template-columns:1fr 1fr 1fr}}
+@media(min-width:900px){.grid{grid-template-columns:repeat(4,1fr)}}
 .tile{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;box-shadow:var(--shadow);cursor:pointer;text-align:left;display:flex;flex-direction:column;gap:3px;min-height:92px}
 .tile .i{font-size:22px}.tile b{font-size:14.5px;line-height:1.25}.tile span{font-size:12.5px;color:var(--mute)}
 .list{display:flex;flex-direction:column;gap:8px}
 .row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;box-shadow:var(--shadow)}
 .row .q{font-weight:600;line-height:1.35}
-.row .s{font-size:14px;color:var(--mute);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .s{font-size:14px;color:var(--mute);margin-top:3px;overflow:hidden}
+/* No -webkit-line-clamp here: the browser's line-clamp truncated visually mid-word ("The tomb o…"). Snippets are pre-truncated in JS to a word boundary (~200 chars) in snippet()/row(), so that JS truncation is the only truncation. */
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;color:var(--mute);align-items:center}
 .tag{background:var(--acc2);color:var(--acc);border-radius:6px;padding:1px 7px;font-weight:600}
 .tag.g{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}
@@ -61,52 +64,120 @@ details.grp .it small{display:block;color:var(--mute);font-size:12px}
 .box.short{border-left:4px solid var(--acc)}
 .txt p{margin:0 0 .7em}.txt p:last-child{margin:0}
 .ref{border-top:1px dashed var(--line);padding:10px 0}.ref:first-of-type{border-top:0;padding-top:2px}
-.ar{font-family:Amiri,"Geeza Pro",serif;font-size:1.35em;direction:rtl;text-align:right;line-height:1.9}
+.ar{font-family:"Noto Naskh Arabic",Amiri,"Geeza Pro",serif;font-size:1.35em;direction:rtl;text-align:right;line-height:1.9}
+.arb{font-family:"Noto Naskh Arabic",Amiri,"Geeza Pro",serif;direction:rtl;unicode-bidi:isolate}
 .ur{font-family:"Noto Nastaliq Urdu","Jameel Noori Nastaleeq",serif;font-size:1.15em;direction:rtl;text-align:right;line-height:2.2}
 .tr{margin-top:4px}.cite{font-size:13.5px;color:var(--mute);margin-top:4px}
 .scans{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
-.scans img{width:100%;border-radius:8px;border:1px solid var(--line);background:#fff}
+.scan{position:relative;display:block;width:100%;aspect-ratio:4/3;min-height:120px;padding:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:linear-gradient(100deg,var(--line) 30%,var(--card) 50%,var(--line) 70%);background-size:200% 100%;animation:shim 1.4s linear infinite;cursor:zoom-in}
+@keyframes shim{to{background-position:-200% 0}}
+.scan img{width:100%;height:100%;object-fit:contain;background:#fff;display:block;opacity:0;transition:opacity .3s}
+.scan img.ld{opacity:1}
+.scan.err::after{content:"Scan couldn’t load — tap to view the original link";position:absolute;inset:0;display:grid;place-items:center;padding:10px;font-size:12.5px;color:var(--mute);background:var(--card)}
+/* scan lightbox */
+.lb{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:rgba(10,14,13,.92);color:#fff}
+.lb-f{flex:1;min-height:0;overflow:auto;display:grid;place-items:center;margin:0;padding:12px}
+.lb-f img{max-width:100%;max-height:100%;object-fit:contain;background:#fff;border-radius:4px}
+.lb-f.z{place-items:start center}
+.lb-f.z img{max-width:none;max-height:none}
+.lb-cap{text-align:center;font-size:13px;color:#cfd8d5;padding:8px 12px 0}
+.lb-bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;padding:12px 12px calc(12px + env(safe-area-inset-bottom))}
+.lb-bar button,.lb-bar a{border:1px solid #4a5a56;background:#1e2a27;color:#fff;border-radius:10px;padding:9px 14px;font-size:14px;cursor:pointer;text-decoration:none}
+.lb-bar button:disabled{opacity:.4;cursor:default}
 .full{white-space:pre-wrap;font-size:.95em}
 details.more>summary{cursor:pointer;font-weight:600;color:var(--acc);padding:2px 0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
 .btn{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 12px;cursor:pointer;font-size:14px}
-.btn.p{background:var(--acc);color:#fff;border-color:var(--acc)}
+.btn.p{background:var(--acc);color:var(--on-acc);border-color:var(--acc)}
 .note{font-size:12.5px;color:var(--mute)}
 nav.bot{position:fixed;bottom:0;left:0;right:0;z-index:30;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom)}
 nav.bot button{flex:1;border:0;background:none;padding:8px 0 7px;font-size:11.5px;color:var(--mute);display:flex;flex-direction:column;align-items:center;gap:1px;cursor:pointer}
-nav.bot button b{font-size:19px;font-weight:400;line-height:1.2}
+nav.bot button svg{width:21px;height:21px;display:block}
+.meta svg{width:13px;height:13px;vertical-align:-2px}
+.btn svg{width:15px;height:15px;vertical-align:-2px}
+.brand svg{width:18px;height:18px;vertical-align:-3px}
+.saverow{position:relative}
+.saverow .row{padding-right:46px}
+.unsave{position:absolute;top:10px;right:10px;border:0;background:none;color:var(--gold);cursor:pointer;padding:4px;line-height:0}
+.unsave svg{width:19px;height:19px;display:block}
 nav.bot button.on{color:var(--acc)}
 .study{text-align:center}.study .q{font-size:19px;font-weight:600;margin:16px 0}
 .load{padding:40px;text-align:center;color:var(--mute)}
 .back{border:0;background:none;color:var(--acc);font-size:15px;padding:4px 0;cursor:pointer}
 .hint{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.smartrow{display:flex;align-items:center;gap:8px;padding:6px 0 0;font-size:13.5px;color:var(--mute);flex-wrap:wrap}
+.smartrow label{display:flex;align-items:center;gap:6px;cursor:pointer}
+.smartrow input{accent-color:var(--acc)}
+.smartrow .st{font-size:12.5px}
+.smartrow .st.err{color:#b3261e}
+.ai-card{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--gold);border-radius:12px;padding:12px 14px;margin-bottom:10px;box-shadow:var(--shadow)}
+.ai-card .lbl{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--gold);font-weight:700;margin-bottom:6px}
+.ai-card .ans p{margin:0 0 .7em}.ai-card .ans p:last-child{margin:0}
+.ai-card .cites{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .kbd{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin:2px;font-size:12.5px;cursor:pointer;background:var(--card)}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><span>📗 Ahmadiyya Pocket Book</span><small id="count"></small><a class="hguide" href="guide/">Guide</a></div>
-  <div class="sbox"><span class="ic">🔍</span><input id="q" type="search" placeholder="Search a question, verse (3:144), word…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="clr" id="clr" aria-label="Clear">×</button></div>
+  <div class="brand"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Ahmadiyya Pocket Book</span><small id="count"></small><a class="hguide" href="guide/">Guide</a></div>
+  <div class="sbox"><span class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></span><input id="q" type="search" placeholder="Search a question, verse (3:144), word…" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search"><button class="clr" id="clr" aria-label="Clear">×</button></div>
+  <div class="smartrow"><label><input type="checkbox" id="smart"> Smart Search (by meaning)</label><span class="st" id="smartSt"></span></div>
   <div class="chips" id="fchips"></div>
 </header>
 <main id="view"><div class="load">Loading…</div></main>
 <nav class="bot">
-  <button data-go="#/" id="nHome"><b>⌂</b>Home</button>
-  <button data-go="#/topics" id="nTopics"><b>☰</b>Topics</button>
-  <button data-go="#/saved" id="nSaved"><b>★</b>Saved</button>
-  <button data-go="#/study" id="nStudy"><b>⟳</b>Study</button>
-  <button data-go="#/more" id="nMore"><b>⋯</b>More</button>
+  <button data-go="#/" id="nHome"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11.5 12 3l9 8.5"/><path d="M5 10v10h14V10"/></svg>Home</button>
+  <button data-go="#/topics" id="nTopics"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>Topics</button>
+  <button data-go="#/saved" id="nSaved"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg>Saved</button>
+  <button data-go="#/study" id="nStudy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>Study</button>
+  <button data-go="#/more" id="nMore"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>More</button>
 </nav>
 <script>
 "use strict";
 const $ = s => document.querySelector(s), V = $("#view");
+// Section 3C — optional AI Summary (Cloudflare Worker RAG proxy, see worker/README.md).
+// Leave "" for a fully standalone app: the AI Summary UI is hidden completely.
+// To enable, paste the deployed Worker URL here, e.g. "https://pocket-book-ai.<subdomain>.workers.dev".
+// The API key lives ONLY as a Worker env secret — never in this file.
+const AI_WORKER_URL = "";
+// App version — MUST match VERSION in sw.js; bump both together on every
+// release. The service worker is registered with this version in its URL
+// (sw.js?v=pb-v10) because the branch preview host caches plain sw.js stale
+// (it served pb-v7 long after pb-v8 was pushed) while a ?v= URL is served
+// fresh — a stale plain sw.js pinned the old worker AND its old cached
+// index.html/data, which is how pre-clean data kept reappearing live.
+// NOTE: the preview host also caches plain index.html itself (stale-while-
+// revalidate): the first access after a push can still serve the previous
+// version, and only later accesses get the new one. That is why snippets
+// are precomputed in the data (c.s) and why the version is shown in More.
+const APP_VERSION = "pb-v11";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("pb_" + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem("pb_" + k, JSON.stringify(v)) } catch {} } };
 let D, BY = {}, T = {}, BODY = {}, F = { src: "all", kind: "all" };
+let NAV = 0; // navigation token: incremented on every route() and card() entry; a pending card() body() must not write into a newer view
+const IC_BOOK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>';
+const IC_IMG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>';
+const IC_PEN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 3a2.8 2.8 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/></svg>';
+const IC_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg>';
+const IC_STAR_O = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.8l2.9 5.9 6.5.9-4.7 4.6 1.1 6.5L12 17.6l-5.8 3.1 1.1-6.5L2.6 9.6l6.5-.9z"/></svg>';
+const IC_CHECK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6L9 17l-5-5"/></svg>';
+const IC_AGAIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg>';
 const SOURCES = [["all","All sources"],["pb","Pocket Book & Urdu books"],["kt","Khalifatul Masih IV (rh)"],["site","Ahmadi Answers"],["wm","White Minaret"]];
 const SRCOF = o => ({urdu:"pb",core:"pb",qandeel:"pb",book:"pb",tahir:"kt",site:"site",wm:"wm"})[o];
 const KINDS = [["all","Everything"],["quran","Has Quran refs"],["hadith","Hadith"],["scan","Original scans"],["key","Key arguments"]];
 // ---------- text helpers ----------
+// Wrap Arabic-script runs so they always get the Arabic webfont (Noto Naskh Arabic) + RTL isolation,
+// wherever they appear inline (Arabic point, search snippets, summaries). Latin text is untouched.
+const AR_RUN = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+(?: [\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+)*/g;
+const arWrap = h => String(h).replace(AR_RUN, m => `<span class="arb" lang="ar">${m}</span>`);
+// Safe inline markdown: convert *word* / **word** ONLY when the inner text is plain words,
+// spaces and apostrophes. Code fragments, CSS/JS, footnote-style `word*`, list-leading `*`,
+// `* \x07` separators and anything with *, <, {, }, ;, = or control chars is left exactly as-is.
+const md = h => String(h).replace(/\*\*([\p{L}'’ ]+?)\*\*/gu, "<strong>$1</strong>").replace(/\*([\p{L}'’]+(?: [\p{L}'’]+)*)\*/gu, "<em>$1</em>");
+// Generous safety cap only, always at a word boundary with an ellipsis.
+// (There is no CSS line-clamp on .row .s anymore: the clamp cut visually
+// mid-word. snippet()/row() pre-truncate in JS to a word boundary instead.)
+const wordCap = (t, n) => { t = String(t || ""); if (t.length <= n) return t; const cut = t.slice(0, n); const sp = cut.lastIndexOf(" "); return (sp > 0 ? cut.slice(0, sp) : cut) + "…"; }; // always ends at a word boundary (never mid-word) when any space exists; only a single unbroken token is cut raw
 const AR_STRIP = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
 const norm = s => String(s || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[āáà]/g, "a").replace(/[īí]/g, "i").replace(/[ūú]/g, "u").replace(/[ḥ]/g, "h").replace(/[ṣ]/g, "s").replace(/[ḍ]/g, "d").replace(/[ṭ]/g, "t").replace(/[ẓ]/g, "z").replace(/ʿ|ʾ/g, "");
 const arNorm = s => String(s || "").replace(AR_STRIP, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
@@ -126,7 +197,26 @@ const STOPW = new Set("a an the of to in on is are was were be what why how does
 function prep(c) {
   c._q = norm(c.q + " " + (c.g || "")); c._t = norm(c.tags); c._a = norm(c.a + " " + (c.x || ""));
   c._k = norm(c.kw + " " + c.ci + " " + c.pg); c._ar = arNorm(c.ar); c._src = SRCOF(c.o);
+  c._syn = ""; c._sq = ""; // Section 3A enrichment fields (filled lazily by loadEnrichment, below)
   c._quran = /\b\d{1,3}:\d{1,3}/.test(c.ci) || /\b\d{1,3}:\d{1,3}/.test(c.q); c._hadith = /bukh|muslim|tirmidh|dawud|dawood|nasai|majah|hadith|hadees|musnad|kanz/i.test(c.ci + " " + c.q + " " + c.tags);
+}
+// ---------- Section 3A: build-time enrichment (data/enrichment.json) ----------
+// Lazy: fetched on the FIRST search only, never on first paint; cached in
+// memory afterwards. Keyword search works exactly as before until it arrives,
+// then the current search re-renders once with the enriched weights.
+let ENR = null, enrPromise = null, enrAppliedFor = null;
+function loadEnrichment() {
+  if (enrPromise) return enrPromise;
+  enrPromise = fetch("data/enrichment.json").then(r => r.ok ? r.json() : null).then(j => {
+    ENR = (j && j.data) ? j.data : {};
+    for (const c of D.cards) {
+      const e = ENR[c.id]; if (!e) continue;
+      c._syn = norm((e.synonyms || []).join(" "));
+      c._sq = norm([...(e.sample_questions || []), ...(e.alt_phrasings || [])].join(" "));
+    }
+    return ENR;
+  }).catch(() => (ENR = {}));
+  return enrPromise;
 }
 function terms(q) {
   const raw = norm(q).replace(/[^\p{L}\p{N}:' -]/gu, " ").trim();
@@ -153,7 +243,11 @@ function score(c, Q) {
     if (t.ar) { if (c._ar.includes(t.ar)) best = 6; }
     else for (const w of t.alts) {
       const r = rxw(w), m = (f) => f.includes(w) && r.test(f);
-      const s = m(c._q) ? 10 : m(c._t) ? 6 : m(c._a) ? 3 : m(c._k) ? 2 : 0;
+      // Search weights (Section 3A; highest first): title/q 10 > sample_questions
+      // + alt_phrasings 8 > synonyms 7 > tags 6 > explanation (a + x) 3 >
+      // keywords/references (kw + ci) 2. Before enrichment.json loads, _sq/_syn
+      // are "" so this falls back to exactly the pre-3A weights.
+      const s = m(c._q) ? 10 : m(c._sq) ? 8 : m(c._syn) ? 7 : m(c._t) ? 6 : m(c._a) ? 3 : m(c._k) ? 2 : 0;
       if (s > best) best = s; if (best === 10) break;
     }
     if (!best) return 0;
@@ -178,23 +272,188 @@ function search(q, topic) {
   for (const c of D.cards) { if (topic && c.t !== topic) continue; if (!passFilters(c)) continue; const s = score(c, Q); if (s) res.push([s, c]); }
   res.sort((a, b) => b[0] - a[0]); return res.map(r => r[1]);
 }
+// ---------- Section 3B: free client-side semantic ("Smart") search ----------
+// Keyword search stays the default and is instant. Smart Search is opt-in
+// (toggle above, or offered when keyword search finds 0 results). Nothing
+// loads until first use: vectors.json is fetched lazily (never on first
+// paint, never precached in sw.js), and the @huggingface/transformers
+// library + MiniLM model load from CDN on first use with progress shown.
+// transformers.js caches the model files in the browser Cache API, and
+// vectors.json is cached by the service worker after its first fetch.
+// If vectors.json is missing (404) the toggle is disabled with a note;
+// if the CDN/model fails, keyword results stay on screen with a message.
+let SMART = store.get("smart", false);
+let VEC = null, vecPromise = null, pipePromise = null, vecState = "unknown"; // unknown | ok | missing | error
+let smartRunning = false, smartPromise = null, smartQ = null; // shared in-flight Smart pipeline (round 6)
+function setSmartUI(msg, isErr) { const el = $("#smartSt"); if (el) { el.textContent = msg || ""; el.classList.toggle("err", !!isErr); } }
+// Round 5 — Smart Search status ownership. Two first-load bugs:
+// (1) The "Checking Smart Search…" text was wiped the instant it was set:
+// route() clears #smartSt on every navigation, and the toggle handler calls
+// checkVectors() and then route() synchronously; the enrichment re-render
+// also calls route(). So the label was never seen, and a first attempt
+// looked dead. (2) checkVectors() had no in-flight dedup: a probe started
+// on load and another from the toggle/smartSearch() could run concurrently
+// and interleave their states.
+// smartBusy counts in-flight Smart operations (probe + model pipeline).
+// route() only clears the status when nothing Smart is running; when the
+// last operation settles after a navigation, the status is cleared then
+// (the op's own sui() is NAV-guarded and must not write onto the new view).
+let smartBusy = 0, smartBusyNav = 0, vecProbe = null;
+function smartInc() { if (smartBusy++ === 0) smartBusyNav = NAV; }
+function smartDec() { if (--smartBusy === 0 && NAV !== smartBusyNav) setSmartUI(""); }
+function checkVectors() { // cheap GET probe only; never downloads vectors.json.
+  // NOTE: this used to be a HEAD request, but some static hosts reject HEAD
+  // (the githack branch preview answers HEAD with 403 while GET is 200),
+  // which wrongly disabled Smart Search with "vectors not built yet".
+  // A GET with the body cancelled after headers arrive proves the file
+  // exists without downloading it. Only "ok" and "missing" are sticky:
+  // a transient failure is retried once, never permanently disabling.
+  // Only a 404 means vectors were not built — any other failure is a
+  // network/transient error and must not say "not built yet".
+  // NAV guard: this probe is async — if the user navigates away while it
+  // is in flight, its status text must not land on the new view (a stale
+  // "Smart Search: N meaning matches" used to persist on Home / card pages).
+  if (vecState === "ok") return Promise.resolve(true);
+  if (vecState === "missing") return Promise.resolve(false);
+  if (vecProbe) return vecProbe; // a probe is already in flight: share it
+  smartInc();
+  vecProbe = probeVectors(0);
+  vecProbe.finally(() => { vecProbe = null; smartDec(); });
+  return vecProbe;
+}
+function probeVectors(retry) {
+  const my = NAV; const sui = (m, e) => { if (my === NAV) setSmartUI(m, e); };
+  sui("Checking Smart Search…");
+  const transient = () => {
+    vecState = "error";
+    if (retry < 1) {
+      sui("Checking Smart Search… — retrying");
+      return new Promise(res => setTimeout(() => res(probeVectors(retry + 1)), 3000));
+    }
+    sui("Smart Search couldn’t be reached right now — it will retry when you turn it on.", true);
+    return false;
+  };
+  return fetch("data/vectors.json").then(async r => {
+    try { if (r.body) await r.body.cancel(); } catch {}
+    if (r.status === 404) {
+      vecState = "missing";
+      SMART = false; store.set("smart", false);
+      const t = $("#smart"); if (t) { t.checked = false; t.disabled = true; }
+      sui("Smart Search unavailable — vectors not built yet.", true);
+      return false;
+    }
+    if (!r.ok) return transient();
+    vecState = "ok"; sui(""); return true;
+  }).catch(() => transient());
+}
+function loadVectors() {
+  if (vecPromise) return vecPromise;
+  vecPromise = fetch("data/vectors.json").then(r => { if (!r.ok) throw new Error("vectors.json HTTP " + r.status); return r.json(); }).then(j => {
+    const raw = Uint8Array.from(atob(j.vectors), ch => ch.charCodeAt(0));
+    if (raw.length !== j.ids.length * 384) throw new Error("vectors.json size mismatch");
+    VEC = { ids: j.ids, scale: j.scale || 1 / 127, data: new Int8Array(raw.buffer) };
+    return VEC;
+  });
+  return vecPromise;
+}
+function loadPipeline(onProgress) {
+  if (pipePromise) return pipePromise;
+  pipePromise = (async () => {
+    const mod = await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3/+esm");
+    return mod.pipeline("feature-extraction", "Xenova/all-MiniLM-L6-v2", { quantized: true, progress_callback: onProgress });
+  })();
+  return pipePromise;
+}
+function smartSearch(q) {
+  // Round 6: a same-query re-render (e.g. the enrichment re-render in
+  // results(), ~300ms after the search renders) must not orphan the
+  // pipeline — it used to bump NAV, discarding BOTH the "N meaning
+  // matches" count and the top matches, and the re-render's own call
+  // returned null because smartRunning was set, so nothing re-subscribed.
+  // If a pipeline is already running for THIS query, share its promise;
+  // a different query in flight still returns null (keyword results stay).
+  if (smartRunning) return smartQ === q ? smartPromise : null;
+  smartRunning = true; smartQ = q; smartInc(); // route() must not wipe the status while the model loads
+  // Round 6: status writes are validated against the CURRENT view, not a
+  // NAV captured at pipeline start — a same-query re-render bumps NAV, so
+  // a captured token discarded the count. The hash check still blocks
+  // writes onto Home / a card / More / a different query (the round-3/4
+  // stale-status fix: the status must never land on another view).
+  const onView = () => decodeURIComponent(location.hash.slice(1) || "") === "/s/" + q;
+  const sui = (m, e) => { if (onView()) setSmartUI(m, e); };
+  smartPromise = (async () => {
+  try {
+    sui("Checking Smart Search…");
+    if (!await checkVectors()) { sui(vecState === "missing" ? "Smart Search unavailable — vectors not built yet." : "Smart Search couldn’t be reached — showing keyword results.", true); return null; }
+    const vec = await loadVectors();
+    sui("Loading meaning model (~25 MB, first time only)…");
+    const pipe = await loadPipeline(p => { if (p.status === "progress" && p.file) sui("Loading meaning model… " + p.file.split("/").pop() + " " + Math.round(p.progress || 0) + "%"); });
+    sui("Understanding your question…");
+    const out = await pipe(q, { pooling: "mean", normalize: true });
+    const qv = out.data; // Float32Array[384], L2-normalised
+    const scored = [];
+    for (let i = 0; i < vec.ids.length; i++) {
+      let s = 0; const base = i * 384;
+      for (let d = 0; d < 384; d++) s += qv[d] * (vec.data[base + d] * vec.scale); // dequantised int8; dot = cosine (both normalised)
+      if (s > 0.25) scored.push([s, vec.ids[i]]);
+    }
+    scored.sort((a, b) => b[0] - a[0]);
+    sui(scored.length ? "Smart Search: " + scored.length + " meaning match" + (scored.length === 1 ? "" : "es") + " (score > 0.25)." : "Smart Search found no close meaning match — try different words.");
+    return scored.slice(0, 10).map(([, id]) => BY[id]).filter(Boolean);
+  } catch (e) {
+    sui("Smart Search couldn’t load (" + (e && e.message ? e.message : "network error") + "). Showing keyword results.", true);
+    return null;
+  } finally {
+    smartRunning = false; smartPromise = null; smartQ = null;
+    // Round 6: only clear the status if the user has left this search —
+    // the old smartDec() cleared on ANY NAV change, so a same-query
+    // re-render wiped the count the pipeline had just written.
+    if (--smartBusy === 0 && !onView()) setSmartUI("");
+  }
+  })();
+  return smartPromise;
+}
 function hl(text, q) {
   let h = esc(text); const Q = terms(q); const ws = Q.list.flatMap(t => t.alts || []).filter(w => w.length > 2).sort((a, b) => b.length - a.length).slice(0, 12);
-  if (!ws.length) return h;
+  if (!ws.length) return arWrap(h);
   const r = new RegExp("(" + ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
-  return h.replace(r, "<mark>$1</mark>");
+  return arWrap(h.replace(r, "<mark>$1</mark>"));
 }
+const stripUrls = t => String(t || "").replace(/https?:\/\/\S+/g, "").replace(/\s{2,}/g, " ").trim(); // bare URLs are unbreakable tokens: the browser splits them mid-token and the "…" lands mid-word ("from t…"). The full answer on the card page keeps every link.
+// Defence in depth against scraped code leaking into snippets/card text:
+// drop any clause that looks like JS/CSS (Squarespace positionImage blocks
+// were in 9 cards' source data; the data is now clean — 0 markers in all
+// served JSONs — but a stale cached copy or a future scrape must never
+// show code to the reader). Prose clauses are kept exactly as-is.
+const CODE_MARK = /Math\.|targetWidth|targetHeight|objectPosition|positionImage|concat\(|\.style\.|function\s*\(|=>|valueX|valueY|overflowWidth|overflowHeight|parentDimensionWidth|parentDimensionHeight|focalPoint|imageEl/;
+function stripCode(t) {
+  t = String(t || "");
+  if (!CODE_MARK.test(t)) return t;
+  const parts = t.match(/[^.!?;\n]+[.!?;\n]?/g) || [t];
+  // A clause is dropped if it matches a code marker — or if it is just the
+  // lone word "style" (a fragment left when "imageEl.style.objectPosition"
+  // is split on "."; the word "style" in real prose always sits inside a
+  // longer clause, so that clause is kept). Verified: 0 clean texts in the
+  // dataset trigger CODE_MARK, so stripCode is a no-op on clean data.
+  const kept = parts.filter(p => !CODE_MARK.test(p) && !/\{[^}]*;[^}]*\}/.test(p) && !/^\s*style[.!?;\n]?\s*$/i.test(p));
+  return kept.join("").replace(/\s{2,}/g, " ").trim();
+}
+// Round 5: snippets are precomputed in the data (c.s — see
+// scripts/build-snippets.mjs, same stripUrls -> stripCode -> wordCap 200
+// pipeline), so the rendered snippet never depends on which JS version
+// happens to run the first load. Fall back to computing it for cards
+// without `s`. Either way the text is already word-boundary-truncated
+// (~200 chars, so it fits two lines at the 760px content width with no
+// CSS truncation at all).
+const snipText = c => c.s || wordCap(stripCode(stripUrls(String(c.a || "").replace(/\s+/g, " "))), 200);
 function snippet(c, q) {
-  const t = c.a.replace(/\s+/g, " "); const Q = terms(q); const ws = Q.list.flatMap(x => x.alts || []).filter(w => w.length > 2);
-  let i = -1; for (const w of ws) { i = norm(t).indexOf(w); if (i >= 0) break; }
-  const s = i > 60 ? "…" + t.slice(i - 50, i + 170) : t.slice(0, 220);
-  return hl(s, q);
+  return hl(snipText(c), q);
 }
 // ---------- rendering ----------
 const topicName = id => T[id] ? T[id].icon + " " + T[id].name : id;
 const srcLabel = c => c.src;
 function row(c, q) {
-  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : esc(c.a.slice(0, 200))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>📖 ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>🖼 scans</span>` : ""}${c.x ? "<span>✍️ explained</span>" : ""}</div></div>`;
+  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : arWrap(esc(snipText(c)))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>${IC_BOOK} ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>${IC_IMG} scans</span>` : ""}${c.x ? `<span>${IC_PEN} explained</span>` : ""}</div></div>`;
 }
 function rows(list, q, max = 60) {
   if (!list.length) return `<div class="empty">No matches. Try fewer words, a synonym (e.g. “wafat”, “tawaffa”), or a verse like 3:144.</div>`;
@@ -216,7 +475,7 @@ function drawChips() {
   el.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { F.src = b.dataset.src; drawChips(); chipGo(); });
   el.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { F.kind = F.kind === b.dataset.kind ? "all" : b.dataset.kind; drawChips(); chipGo(); });
 }
-function paras(t) { return String(t || "").split(/\n{2,}/).map(p => p.trim()).filter(Boolean).map(p => `<p>${esc(p).replace(/\n/g, "<br>")}</p>`).join(""); }
+function paras(t) { return String(t || "").split(/\n{2,}/).map(p => stripCode(p.trim())).filter(Boolean).map(p => `<p>${arWrap(md(esc(p).replace(/\n/g, "<br>")))}</p>`).join(""); }
 function setNav(id) { document.querySelectorAll("nav.bot button").forEach(b => b.classList.toggle("on", b.id === id)); }
 function browse() {
   setNav("nHome");
@@ -230,6 +489,15 @@ function browse() {
 }
 function home() {
   setNav("nHome");
+  // Every #/ path must land on a clean home: clear any stale query, Smart
+  // Search status text and scroll position (a late search re-render racing
+  // a navigation used to repaint results over home).
+  $("#q").value = ""; const clr = $("#clr"); if (clr) clr.style.display = "none";
+  // Round 5: same guard as route() — do not wipe "Checking Smart Search…"
+  // while a probe/pipeline is running; smartDec() clears it if the user
+  // navigated away meanwhile.
+  if (!smartBusy) setSmartUI("");
+  closeLightbox(); window.scrollTo(0, 0);
   const saved = store.get("saved", []).map(i => BY[i]).filter(Boolean), recent = store.get("recent", []).map(i => BY[i]).filter(Boolean);
   const keys = D.cards.filter(c => c.o === "core").slice(0, 8);
   const ex = ["Jesus died 5:118", "tawaffa", "Khatam an-Nabiyyin meaning", "Muhammadi Begum", "apostasy punishment", "Lahori nabi", "eclipses Ramadan", "Trinity", "Imam Mahdi and Messiah same person", "Kashmir tomb"];
@@ -243,12 +511,64 @@ function home() {
   bindRows([]);
 }
 function results(q) {
+  const my = NAV; // guard the async re-renders below: a later navigation must not repaint results over a newer view
   const list = search(q, null);
   setNav("nHome");
   const byT = {}; list.forEach(c => byT[c.t] = (byT[c.t] || 0) + 1);
-  V.innerHTML = `<div class="hint">${list.length} result${list.length === 1 ? "" : "s"} for “${esc(q)}”${Object.keys(byT).length > 1 ? " — " + Object.entries(byT).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, n]) => `<span class="kbd" data-t="${t}">${esc(T[t].name)} ${n}</span>`).join(" ") : ""}</div><div style="height:8px"></div>${rows(list, q)}`;
+  // Section 3C: the AI Summary card exists ONLY when AI_WORKER_URL is set.
+  // With the default "" nothing is rendered and the app is 100% standalone.
+  const aiCard = AI_WORKER_URL ? `<div class="ai-card"><div class="lbl">AI summary — check the sources below</div><div class="ans" id="aiAns"><p class="note">An AI summary can combine the top Pocket Book entries for “${esc(q)}”. It only uses the entries below — never its own memory.</p></div><div class="acts" style="margin:8px 0 0"><button class="btn p" id="aiGo">Get AI summary</button></div><div class="cites" id="aiCites"></div></div>` : "";
+  V.innerHTML = `<div class="hint">${list.length} result${list.length === 1 ? "" : "s"} for “${esc(q)}”${Object.keys(byT).length > 1 ? " — " + Object.entries(byT).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([t, n]) => `<span class="kbd" data-t="${t}">${esc(T[t].name)} ${n}</span>`).join(" ") : ""}</div><div style="height:8px"></div>${aiCard}<div id="sres">${rows(list, q)}</div>${!SMART && !list.length ? `<div style="text-align:center;margin-top:10px"><button class="btn p" id="trySmart">Try Smart Search (by meaning)</button></div>` : ""}`;
   V.querySelectorAll(".kbd[data-t]").forEach(b => b.onclick = () => go("#/t/" + b.dataset.t + "/" + encodeURIComponent(q)));
   bindRows(list, q);
+  // Section 3A: once enrichment.json arrives, re-render this query once with enriched weights.
+  loadEnrichment().then(() => {
+    if (my !== NAV) return; // user navigated on: never re-render into the new view
+    // Round 5: only re-render if the user has not typed past this query —
+    // route() would otherwise overwrite the box from the stale hash and
+    // drop keystrokes typed while enrichment was loading.
+    if (enrAppliedFor !== q && decodeURIComponent(location.hash.slice(1) || "") === "/s/" + q && $("#q").value.trim() === q) { enrAppliedFor = q; route(); }
+  });
+  // Section 3C: send the query + top 3-5 retrieved entries to the Worker; render the cited synthesis with links.
+  const aiGo = $("#aiGo");
+  if (aiGo) aiGo.onclick = async () => {
+    aiGo.disabled = true; aiGo.textContent = "Asking…";
+    const ans = $("#aiAns"), cites = $("#aiCites");
+    try {
+      const r = await fetch(AI_WORKER_URL, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ question: q, entries: list.slice(0, 5).map(c => ({ id: c.id, title: c.q, refs: c.ci, explanation: [c.a, c.x].filter(Boolean).join("\n") })) }) });
+      if (!r.ok) throw new Error("Worker HTTP " + r.status);
+      const j = await r.json();
+      if (decodeURIComponent(location.hash.slice(1) || "") !== "/s/" + q) return; // user navigated on
+      if (ans) ans.innerHTML = paras(j.answer || "The provided entries do not contain the answer.");
+      if (cites) cites.innerHTML = (j.citations || []).map(ci => `<a class="kbd" href="#/c/${esc(ci.id)}">${esc(ci.title)}</a>`).join("") || `<span class="note">No source entries cited — check the cards below.</span>`;
+      aiGo.textContent = "AI summary — check the sources below";
+    } catch (e) {
+      if (ans) ans.innerHTML = `<p class="note">AI summary couldn’t load (${esc(e.message || "network error")}). The Pocket Book entries below still answer from the sources.</p>`;
+      aiGo.disabled = false; aiGo.textContent = "Try again";
+    }
+  };
+  // Section 3B: Smart Search replaces the keyword list when toggled on; when
+  // off and keyword search found nothing, offer it with one tap.
+  const trySmart = $("#trySmart");
+  if (trySmart) trySmart.onclick = () => { SMART = true; store.set("smart", true); const t = $("#smart"); if (t) t.checked = true; route(); };
+  if (SMART) {
+    setSmartUI("Running Smart Search…");
+    // Round 6: no NAV guard here — a same-query re-render (enrichment)
+    // bumps NAV while the pipeline is running, and the old guard discarded
+    // the top matches. The hash check below still blocks writes after the
+    // user navigates to Home / a card / a different query. smartSearch()
+    // returns the shared promise when a pipeline for this query is already
+    // running, or null when one runs for a different query — never .then
+    // a null.
+    const sp = smartSearch(q);
+    if (sp) sp.then(smartList => {
+      if (!smartList) return; // load failed or vectors missing: keyword results stay
+      if (decodeURIComponent(location.hash.slice(1) || "") !== "/s/" + q) return; // user navigated on
+      const box = $("#sres"); if (!box) return;
+      box.innerHTML = `<div class="hint">Smart Search (by meaning) — top matches for “${esc(q)}”:</div>` + rows(smartList, q);
+      bindRows(smartList, q);
+    });
+  }
 }
 function topics() {
   setNav("nTopics");
@@ -273,8 +593,30 @@ function refHTML(r) {
   if (r.img) return "";
   return `<div class="ref">${r.ar ? `<div class="${r.lang === "ur" ? "ur" : "ar"}">${esc(r.ar)}</div>` : ""}${r.en ? `<div class="tr">${esc(r.en)}</div>` : ""}${r.cite ? `<div class="cite">— ${esc(r.cite)}</div>` : ""}</div>`;
 }
+function closeLightbox() { const lb = document.getElementById("lb"); if (lb) { if (lb._onKey) document.removeEventListener("keydown", lb._onKey); lb.remove(); } }
+function openLightbox(items, i) {
+  closeLightbox();
+  let cur = i;
+  const lb = document.createElement("div");
+  lb.className = "lb"; lb.id = "lb"; lb.setAttribute("role", "dialog"); lb.setAttribute("aria-modal", "true"); lb.setAttribute("aria-label", "Original scan");
+  const render = () => {
+    const it = items[cur];
+    lb.innerHTML = `<div class="lb-f"><img src="${esc(it.src)}" alt="${esc(it.cite)}"></div><div class="lb-cap">${esc(it.cite)}${items.length > 1 ? ` · ${cur + 1} of ${items.length}` : ""}</div><div class="lb-bar">${items.length > 1 ? `<button id="lbPrev" ${cur === 0 ? "disabled" : ""}>‹ Prev</button>` : ""}<button id="lbZoom">Zoom</button><a href="${esc(it.src)}" target="_blank" rel="noopener">Open original</a>${items.length > 1 ? `<button id="lbNext" ${cur === items.length - 1 ? "disabled" : ""}>Next ›</button>` : ""}<button id="lbClose">Close ×</button></div>`;
+    const fig = lb.querySelector(".lb-f");
+    fig.onclick = e => { if (e.target === fig) closeLightbox(); else if (e.target.tagName === "IMG") { fig.classList.toggle("z"); lb.querySelector("#lbZoom").textContent = fig.classList.contains("z") ? "Fit" : "Zoom"; } };
+    lb.querySelector("#lbZoom").onclick = () => { fig.classList.toggle("z"); lb.querySelector("#lbZoom").textContent = fig.classList.contains("z") ? "Fit" : "Zoom"; };
+    lb.querySelector("#lbClose").onclick = closeLightbox;
+    const pv = lb.querySelector("#lbPrev"); if (pv) pv.onclick = () => { if (cur > 0) { cur--; render(); } };
+    const nx = lb.querySelector("#lbNext"); if (nx) nx.onclick = () => { if (cur < items.length - 1) { cur++; render(); } };
+  };
+  lb._onKey = e => { if (e.key === "Escape") closeLightbox(); if (e.key === "ArrowLeft" && cur > 0) { cur--; render(); } if (e.key === "ArrowRight" && cur < items.length - 1) { cur++; render(); } };
+  document.addEventListener("keydown", lb._onKey);
+  document.body.appendChild(lb);
+  render();
+}
 async function card(id) {
   const c = BY[id]; if (!c) return home();
+  const my = ++NAV; // this view's token: a late body() must not write into a newer view
   setNav("");
   const rec = store.get("recent", []).filter(x => x !== id); rec.unshift(id); store.set("recent", rec.slice(0, 30));
   const saved = store.get("saved", []).includes(id);
@@ -282,26 +624,31 @@ async function card(id) {
    <div class="crumb"><span class="tag" style="cursor:pointer" onclick="go('#/t/${c.t}')">${esc(topicName(c.t))}</span>${c.g ? `<span>${esc(c.g)}</span>` : ""}</div>
    <h1>${esc(c.q)}</h1>
    <div class="note">Source: <b>${esc(c.src)}</b>${c.pg ? " · " + esc(c.pg) : ""}</div>
-   <div class="acts"><button class="btn ${saved ? "p" : ""}" id="sv">${saved ? "★ Saved" : "☆ Save"}</button><button class="btn" id="cp">Copy</button>${navigator.share ? `<button class="btn" id="sh">Share</button>` : ""}</div>
+   <div class="acts"><button class="btn ${saved ? "p" : ""}" id="sv">${saved ? IC_STAR + " Saved" : IC_STAR_O + " Save"}</button><button class="btn" id="cp">Copy</button>${navigator.share ? `<button class="btn" id="sh">Share</button>` : ""}</div>
    ${c.a ? `<div class="box short"><div class="lbl">In short</div><div class="txt">${paras(c.a)}</div></div>` : ""}
    ${c.x ? `<div class="box"><div class="lbl">Explanation</div><div class="txt">${paras(c.x)}</div></div>` : ""}
    <div id="bd"><div class="load">Loading references…</div></div></div>`;
   $("#sv").onclick = () => { let s = store.get("saved", []); s = s.includes(id) ? s.filter(x => x !== id) : [id, ...s]; store.set("saved", s); card(id); };
   const b = await body(c);
+  if (my !== NAV) return; // user has navigated on: never write this card's body into the new view
+  const bd = $("#bd"); if (!bd) return;
   const refs = (b?.refs || []).filter(r => !r.img), scans = (b?.refs || []).filter(r => r.img);
   const rel = [...(c.rel || []).map(i => BY[i]).filter(Boolean), ...D.cards.filter(x => x.t === c.t && x.g === c.g && x.id !== c.id && !(c.rel || []).includes(x.id)).slice(0, 6)].slice(0, 6);
-  $("#bd").innerHTML = (!b && c.h.f ? `<div class="box note">The full text is not saved on this device yet and you seem to be offline.</div>` : "") +
+  bd.innerHTML = (!b && c.h.f ? `<div class="box note">The full text is not saved on this device yet and you seem to be offline.</div>` : "") +
    (refs.length ? `<div class="box"><div class="lbl">References</div>${refs.map(refHTML).join("")}</div>` : "") +
    (b?.use ? `<div class="box"><div class="lbl">How to use it</div><div class="txt">${paras(b.use)}</div></div>` : "") +
    (b?.gr ? `<div class="box"><div class="lbl">Arabic point</div><div class="txt">${paras(b.gr)}</div></div>` : "") +
    (b?.obj?.length ? `<div class="box"><div class="lbl">Objections & replies</div>${b.obj.map(o => `<div class="ref"><b>${esc(o.q || o.o || "")}</b><div class="tr">${esc(o.a || o.r || "")}</div></div>`).join("")}</div>` : "") +
-   (scans.length ? `<div class="box"><div class="lbl">Original scans</div><div class="scans">${scans.map(s => `<a href="${esc(s.img)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(s.img)}" alt="${esc(s.cite || "Scan")}"></a>`).join("")}</div><div class="note" style="margin-top:6px">${esc([...new Set(scans.map(s => s.cite))].join(" · "))}</div></div>` : "") +
+   (scans.length ? `<div class="box"><div class="lbl">Original scans</div><div class="scans">${scans.map((s, i) => `<button class="scan" data-i="${i}" aria-label="Open scan ${i + 1} of ${scans.length} full size"><img loading="lazy" src="${esc(s.img)}" alt="${esc(s.cite || "Scan")}" onload="this.classList.add('ld')" onerror="this.parentNode.classList.add('err')"></button>`).join("")}</div><div class="note" style="margin-top:6px">Tap a scan to view it full size. ${esc([...new Set(scans.map(s => s.cite))].join(" · "))}</div></div>` : "") +
    (b?.full ? `<div class="box"><details class="more"><summary>Read the full ${c.o === "tahir" ? "section" : "answer"} (${Math.max(1, Math.round(b.full.length / 1100))} min)</summary><div class="txt full" style="margin-top:10px">${paras(b.full)}</div>${c.ocr ? `<div class="note" style="margin-top:8px">Text read from a scanned book by OCR — check spelling and Arabic against the book.</div>` : ""}</details></div>` : "") +
    (b?.links?.length ? `<div class="box"><div class="lbl">Links</div>${b.links.map(l => `<div class="cite"><a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.name)}</a></div>`).join("")}</div>` : "") +
    (c._hadith ? `<div class="note">Look up a hadith: <a href="https://sunnah.com/search?q=${encodeURIComponent(c.q.slice(0, 80))}" target="_blank" rel="noopener">search sunnah.com</a></div>` : "") +
    (rel.length ? `<h2 class="sec">Related</h2><div class="list">${rel.map(x => row(x)).join("")}</div>` : "") +
    `<p class="note" style="margin-top:14px">Draft reference card — check quotations against the original before presenting or publishing.</p>`;
+  if (my !== NAV) return;
   bindRows([]);
+  const scanList = scans.map(s => ({ src: s.img, cite: s.cite || "Scan" }));
+  V.querySelectorAll(".scan").forEach(el => el.onclick = () => openLightbox(scanList, +el.dataset.i));
   const text = () => [c.q, "", c.a, c.x ? "\n" + c.x : "", ...refs.map(r => [r.ar, r.en, r.cite && "— " + r.cite].filter(Boolean).join("\n")), "", "Source: " + c.src + (c.pg ? ", " + c.pg : "")].join("\n").replace(/\n{3,}/g, "\n\n");
   $("#cp").onclick = async () => { try { await navigator.clipboard.writeText(text()); $("#cp").textContent = "Copied ✓"; } catch { $("#cp").textContent = "Copy failed"; } };
   if ($("#sh")) $("#sh").onclick = () => navigator.share({ title: c.q, text: text() }).catch(() => {});
@@ -309,18 +656,21 @@ async function card(id) {
 }
 function saved() {
   setNav("nSaved"); const s = store.get("saved", []).map(i => BY[i]).filter(Boolean);
-  V.innerHTML = `<h2 class="sec">Saved (${s.length})</h2>${s.length ? rows(s, "", 500) : `<div class="empty">Tap ☆ Save on any answer to keep it here.</div>`}`; bindRows(s);
+  V.innerHTML = `<h2 class="sec">Saved (${s.length})</h2>${s.length ? `<div class="list">${s.map(c => `<div class="saverow">${row(c)}<button class="unsave" data-id="${c.id}" aria-label="Remove from Saved" title="Remove from Saved">${IC_STAR}</button></div>`).join("")}</div>` : `<div class="empty">Tap ☆ Save on any answer to keep it here.</div>`}`;
+  V.querySelectorAll(".unsave").forEach(b => b.onclick = e => { e.stopPropagation(); store.set("saved", store.get("saved", []).filter(x => x !== b.dataset.id)); saved(); });
+  bindRows(s);
 }
 const studyable = c => !!c.x || (c.a.length > 120 && !/^(scanned reference|see the original)/i.test(c.a));
 function study(tid) {
   setNav("nStudy");
   const prog = store.get("study", {});
-  if (!tid) { V.innerHTML = `<h2 class="sec">Study — pick a topic</h2><p class="note">Flashcards: read the question, think of the answer, then reveal. Cards you mark “Again” come back sooner.</p><div class="grid">${D.topics.filter(t => t.n).map(t => { const cs = D.cards.filter(c => c.t === t.id && studyable(c)); const k = cs.filter(c => (prog[c.id] || 0) >= 2).length; return `<button class="tile" data-t="${t.id}"><span class="i">${t.icon}</span><b>${esc(t.name)}</b><span>${k}/${cs.length} known</span></button>`; }).join("")}</div>`; V.querySelectorAll("[data-t]").forEach(b => b.onclick = () => go("#/study/" + b.dataset.t)); return; }
+  if (!tid) { V.innerHTML = `<h2 class="sec">Study — pick a topic</h2><p class="note">Flashcards: read the question, think of the answer, then reveal. Cards you mark “Again” come back sooner. Mark a card “Know it” twice and it counts as known.</p><div class="grid">${D.topics.filter(t => t.n).map(t => { const cs = D.cards.filter(c => c.t === t.id && studyable(c)); const k = cs.filter(c => (prog[c.id] || 0) >= 2).length; const l = cs.filter(c => (prog[c.id] || 0) === 1).length; return `<button class="tile" data-t="${t.id}"><span class="i">${t.icon}</span><b>${esc(t.name)}</b><span>${k}/${cs.length} known${l ? ` · ${l} learning` : ""}</span></button>`; }).join("")}</div>`; V.querySelectorAll("[data-t]").forEach(b => b.onclick = () => go("#/study/" + b.dataset.t)); return; }
   const pool = D.cards.filter(c => c.t === tid && studyable(c)).sort((a, b) => (prog[a.id] || 0) - (prog[b.id] || 0) || Math.random() - .5);
   window._seen = window._seen || new Set();
   let c = pool.find(x => !window._seen.has(x.id)); if (!c) { window._seen.clear(); c = pool[0]; } if (!c) return study();
   window._seen.add(c.id);
-  V.innerHTML = `<button class="back" onclick="go('#/study')">‹ Topics</button><div class="study"><div class="note">${esc(T[tid].name)} · ${pool.filter(x => (prog[x.id] || 0) >= 2).length}/${pool.length} known</div><div class="q">${esc(c.q)}</div><div class="acts" style="justify-content:center"><button class="btn p" id="rv">Show answer</button><button class="btn" id="nx">Next card →</button></div><div id="ans" style="display:none;text-align:left"><div class="box short"><div class="lbl">In short</div><div class="txt">${paras(c.a)}</div></div><div class="acts" style="justify-content:center"><button class="btn" id="ag">↺ Again</button><button class="btn p" id="kn">✓ Know it</button><button class="btn" id="op">Open card</button><button class="btn" id="nx2">Next card →</button></div>${c.x ? `<div class="box"><div class="lbl">Explanation</div><div class="txt">${paras(c.x)}</div></div>` : ""}</div></div>`;
+  const knownN = pool.filter(x => (prog[x.id] || 0) >= 2).length, learningN = pool.filter(x => (prog[x.id] || 0) === 1).length;
+  V.innerHTML = `<button class="back" onclick="go('#/study')">‹ Topics</button><div class="study"><div class="note">${esc(T[tid].name)} · ${knownN}/${pool.length} known · ${learningN} learning (1 of 2 reviews) — a card counts as known after 2 “Know it” reviews</div><div class="q">${esc(c.q)}</div><div class="note">This card: ${(prog[c.id] || 0)}/2 “Know it” reviews${(prog[c.id] || 0) >= 2 ? " — known" : (prog[c.id] || 0) === 1 ? " — 1 more to mark it known" : " — not yet known"}</div><div class="acts" style="justify-content:center"><button class="btn p" id="rv">Show answer</button><button class="btn" id="nx">Next card →</button></div><div id="ans" style="display:none;text-align:left"><div class="box short"><div class="lbl">In short</div><div class="txt">${paras(c.a)}</div></div><div class="acts" style="justify-content:center"><button class="btn" id="ag">${IC_AGAIN} Again</button><button class="btn p" id="kn">${IC_CHECK} Know it</button><button class="btn" id="op">Open card</button><button class="btn" id="nx2">Next card →</button></div>${c.x ? `<div class="box"><div class="lbl">Explanation</div><div class="txt">${paras(c.x)}</div></div>` : ""}</div></div>`;
   $("#rv").onclick = () => { $("#ans").style.display = "block"; $("#rv").parentNode.style.display = "none"; };
   $("#nx").onclick = $("#nx2").onclick = () => study(tid);
   const mark = d => { prog[c.id] = Math.max(0, (prog[c.id] || 0) + d); store.set("study", prog); study(tid); };
@@ -332,7 +682,7 @@ function more() {
   V.innerHTML = `<h2 class="sec">Settings</h2><div class="box"><div class="acts" style="margin:0;align-items:center">Text size <button class="btn" id="fm">A−</button><button class="btn" id="fp">A+</button></div><div class="acts" style="margin:10px 0 0;align-items:center">Theme ${["auto", "light", "dark"].map(t => `<button class="btn ${th === t ? "p" : ""}" data-th="${t}">${t}</button>`).join("")}</div></div>
   <div class="box"><div class="lbl">Use offline</div><p class="note" style="margin-top:0">Answers you open are kept for offline use. To keep everything (about 20 MB), tap below once on Wi-Fi.</p><button class="btn p" id="dl">Save all for offline</button> <span class="note" id="dls"></span></div>
   <div class="box"><div class="lbl">How to use the app</div><a href="guide/">Open the step-by-step guide →</a></div>
-  <h2 class="sec">Sources</h2><div class="box txt"><p>${[["Al Islam Digital Library","https://new.alislam.org/library"],["The Holy Quran (Ahmadiyya)","https://www.alislam.org/quran/"],["Ahmadi Answers","https://ahmadianswers.com"],["White Minaret","https://whiteminaret.org"],["Sunnah.com (hadith)","https://sunnah.com"]].map(([n,u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p><p class="note">All cards are drafts made from these sources — check quotations against the original before presenting.</p></div>`;
+  <h2 class="sec">Sources</h2><div class="box txt"><p>${[["Al Islam Digital Library","https://new.alislam.org/library"],["The Holy Quran (Ahmadiyya)","https://www.alislam.org/quran/"],["Ahmadi Answers","https://ahmadianswers.com"],["White Minaret","https://whiteminaret.org"],["Sunnah.com (hadith)","https://sunnah.com"]].map(([n,u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p><p class="note">All cards are drafts made from these sources — check quotations against the original before presenting.</p><p class="note">App version ${APP_VERSION} — if a preview still shows an older version here after a push, reload: the preview host can serve a cached copy for a while after a push.</p></div>`;
   $("#fm").onclick = () => { store.set("fs", Math.max(13, fs - 1)); applyPrefs(); more(); };
   $("#fp").onclick = () => { store.set("fs", Math.min(22, fs + 1)); applyPrefs(); more(); };
   V.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { store.set("theme", b.dataset.th); applyPrefs(); more(); });
@@ -343,8 +693,21 @@ function applyPrefs() { document.documentElement.style.setProperty("--fs", store
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 window.go = go;
 function route() {
+  NAV++; closeLightbox(); // a new view invalidates any pending card() body() and closes an open scan lightbox
   const h = decodeURIComponent(location.hash.slice(1) || "/"); const p = h.split("/").filter(Boolean);
   const q = $("#q").value.trim();
+  // Every route change starts clean: a Smart Search status ("Smart Search:
+  // N meaning matches") is written by an async pipeline that can resolve
+  // AFTER the user navigates away, so clear it here on every route — the
+  // search view re-sets it itself when it is actually running. Likewise
+  // the search box must not carry a stale query onto card / topic / More /
+  // Saved / Study pages (only #/s/... syncs it from the hash, below).
+  // Round 5: do NOT clear while a Smart operation is running — the
+  // "Checking Smart Search…" text was being wiped the instant it was set
+  // (toggle handler and enrichment re-render both call route() right after
+  // starting a probe). smartDec() clears it if the user navigated meanwhile.
+  if (!smartBusy) setSmartUI("");
+  if (p[0] !== "s") { $("#q").value = ""; const clr = $("#clr"); if (clr) clr.style.display = "none"; }
   $("#fchips").style.display = (p[0] === "c" || p[0] === "more" || p[0] === "study" || p[0] === "saved") ? "none" : "flex";
   if (p[0] === "c") return card(p[1]);
   if (p[0] === "t") return topic(p[1], p[2] || "");
@@ -352,16 +715,43 @@ function route() {
   if (p[0] === "saved") return saved();
   if (p[0] === "study") return study(p[1]);
   if (p[0] === "more") return more();
-  if (p[0] === "s" && p[1]) { if (q !== p.slice(1).join("/")) $("#q").value = p.slice(1).join("/"); return results(p.slice(1).join("/")); }
-  return q ? results(q) : (F.src !== "all" || F.kind !== "all") ? browse() : home();
+  if (p[0] === "s" && p[1]) {
+    // Round 5: never overwrite the box while the user is typing in it — a
+    // stale route() (e.g. from the enrichment re-render) used to clobber
+    // in-flight keystrokes, dropping a letter ("crucified" -> "crucifid").
+    const hv = p.slice(1).join("/");
+    if (q !== hv && document.activeElement !== $("#q")) $("#q").value = hv;
+    return results(hv);
+  }
+  if (!p.length) { // #/ is always home: a stale query left in the input must not keep showing old results
+    if (q) { $("#q").value = ""; $("#clr").style.display = "none"; }
+    return home();
+  }
+  return (F.src !== "all" || F.kind !== "all") ? browse() : home();
 }
 let tm;
+function navToSearch(q) {
+  const h = q ? "#/s/" + encodeURIComponent(q) : "#/";
+  if (location.hash.startsWith("#/s/") || location.hash === "#/" || !location.hash) history.replaceState(null, "", h);
+  else history.pushState(null, "", h);
+  route(); // always re-render: this also switches out of a #/c/... detail view
+}
 function onType() {
   const q = $("#q").value.trim(); $("#clr").style.display = q ? "block" : "none";
-  clearTimeout(tm); tm = setTimeout(() => { const h = q ? "#/s/" + encodeURIComponent(q) : "#/"; if (location.hash.startsWith("#/s/") || location.hash === "#/" || !location.hash) history.replaceState(null, "", h); else history.pushState(null, "", h); route(); }, 140);
+  // Round 5: read the value when the timer FIRES, not when the keystroke
+  // landed — a captured stale query could re-route (and route() would then
+  // overwrite the box from the hash), dropping a letter the user just typed.
+  clearTimeout(tm); tm = setTimeout(() => navToSearch($("#q").value.trim()), 140);
 }
 $("#q").addEventListener("input", onType);
-$("#q").addEventListener("keydown", e => { if (e.key === "Enter") { e.target.blur(); } });
+// Section 3B toggle: keyword search stays the default; Smart Search is opt-in
+// and loads nothing until first use.
+const smT = $("#smart");
+if (smT) {
+  smT.checked = SMART;
+  smT.addEventListener("change", () => { SMART = smT.checked; store.set("smart", SMART); if (SMART) checkVectors(); route(); });
+}
+$("#q").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); clearTimeout(tm); navToSearch($("#q").value.trim()); e.target.blur(); } });
 $("#clr").onclick = () => { $("#q").value = ""; onType(); $("#q").focus(); };
 document.querySelectorAll("nav.bot button").forEach(b => b.onclick = () => { if (b.dataset.go === "#/") { $("#q").value = ""; $("#clr").style.display = "none"; } go(b.dataset.go); });
 window.addEventListener("hashchange", route);
@@ -371,9 +761,19 @@ applyPrefs();
   D.topics.forEach(t => T[t.id] = t); D.cards.forEach(c => { BY[c.id] = c; prep(c); });
   $("#count").textContent = "· " + D.cards.length.toLocaleString() + " answers";
   drawChips(); route();
+  // Section 3B: probe for vectors in the background on load, so the Smart
+  // Search toggle shows a real state ("Checking…", then ready or a correct
+  // error) instead of looking ready while the first probe is still pending.
+  // checkVectors() used to run only on first Smart Search use.
+  checkVectors();
 })();
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
+  // Register with the app version in the URL: the preview host caches plain
+  // sw.js stale (it served pb-v7 after pb-v8 was pushed) while a ?v= URL is
+  // served fresh, so a plain registration pinned the old worker — and its
+  // old cache, with pre-clean data — indefinitely. Keep APP_VERSION and
+  // sw.js VERSION in step.
+  navigator.serviceWorker.register("sw.js?v=" + APP_VERSION, { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
   let reloaded = false; const hadSW = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener("controllerchange", () => { if (!reloaded && hadSW) { reloaded = true; location.reload(); } });
 }

@@ -1,0 +1,12 @@
+# Example Cloudflare Worker config for the Pocket Book AI proxy (Section 3C).
+# Copy to wrangler.toml and fill in YOUR OWN names — no real account, zone,
+# or subdomain values are stored in this repo. Never put an API key here;
+# set it with `wrangler secret put GEMINI_API_KEY` (or GROQ_API_KEY).
+name = "pocket-book-ai"
+main = "ai-proxy.js"
+compatibility_date = "2026-12-01"
+
+# Optional: use Cloudflare Workers AI instead of an external key.
+# Uncomment the binding below and set no API secret.
+# [ai]
+# binding = "AI"
