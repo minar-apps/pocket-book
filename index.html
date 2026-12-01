@@ -43,7 +43,8 @@ h2.sec{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--
 .list{display:flex;flex-direction:column;gap:8px}
 .row{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;box-shadow:var(--shadow)}
 .row .q{font-weight:600;line-height:1.35}
-.row .s{font-size:14px;color:var(--mute);margin-top:3px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.row .s{font-size:14px;color:var(--mute);margin-top:3px;overflow:hidden}
+/* No -webkit-line-clamp here: the browser's line-clamp truncated visually mid-word ("The tomb o…"). Snippets are pre-truncated in JS to a word boundary (~200 chars) in snippet()/row(), so that JS truncation is the only truncation. */
 .meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;font-size:12px;color:var(--mute);align-items:center}
 .tag{background:var(--acc2);color:var(--acc);border-radius:6px;padding:1px 7px;font-weight:600}
 .tag.g{background:transparent;border:1px solid var(--line);color:var(--mute);font-weight:500}
@@ -272,14 +273,27 @@ let SMART = store.get("smart", false);
 let VEC = null, vecPromise = null, pipePromise = null, vecState = "unknown"; // unknown | ok | missing | error
 let smartRunning = false;
 function setSmartUI(msg, isErr) { const el = $("#smartSt"); if (el) { el.textContent = msg || ""; el.classList.toggle("err", !!isErr); } }
-function checkVectors() { // cheap GET probe only; never downloads vectors.json.
+function checkVectors(retry = 0) { // cheap GET probe only; never downloads vectors.json.
   // NOTE: this used to be a HEAD request, but some static hosts reject HEAD
   // (the githack branch preview answers HEAD with 403 while GET is 200),
   // which wrongly disabled Smart Search with "vectors not built yet".
   // A GET with the body cancelled after headers arrive proves the file
-  // exists without downloading it. Only "ok" is sticky: a transient
-  // failure ("missing"/"error") is re-probed on the next attempt.
+  // exists without downloading it. Only "ok" and "missing" are sticky:
+  // a transient failure is retried once, never permanently disabling.
+  // Only a 404 means vectors were not built — any other failure is a
+  // network/transient error and must not say "not built yet".
   if (vecState === "ok") return Promise.resolve(true);
+  if (vecState === "missing") return Promise.resolve(false);
+  setSmartUI("Checking Smart Search…");
+  const transient = () => {
+    vecState = "error";
+    if (retry < 1) {
+      setSmartUI("Checking Smart Search… — retrying");
+      return new Promise(res => setTimeout(() => res(checkVectors(retry + 1)), 3000));
+    }
+    setSmartUI("Smart Search couldn’t be reached right now — it will retry when you turn it on.", true);
+    return false;
+  };
   return fetch("data/vectors.json").then(async r => {
     try { if (r.body) await r.body.cancel(); } catch {}
     if (r.status === 404) {
@@ -289,9 +303,9 @@ function checkVectors() { // cheap GET probe only; never downloads vectors.json.
       setSmartUI("Smart Search unavailable — vectors not built yet.", true);
       return false;
     }
-    if (!r.ok) { vecState = "error"; return false; }
-    vecState = "ok"; return true;
-  }).catch(() => { vecState = "error"; return false; });
+    if (!r.ok) return transient();
+    vecState = "ok"; setSmartUI(""); return true;
+  }).catch(() => transient());
 }
 function loadVectors() {
   if (vecPromise) return vecPromise;
@@ -316,7 +330,7 @@ async function smartSearch(q) {
   smartRunning = true;
   try {
     setSmartUI("Checking Smart Search…");
-    if (!await checkVectors()) { setSmartUI("Smart Search unavailable — vectors not built yet.", true); return null; }
+    if (!await checkVectors()) { setSmartUI(vecState === "missing" ? "Smart Search unavailable — vectors not built yet." : "Smart Search couldn’t be reached — showing keyword results.", true); return null; }
     const vec = await loadVectors();
     setSmartUI("Loading meaning model (~25 MB, first time only)…");
     const pipe = await loadPipeline(p => { if (p.status === "progress" && p.file) setSmartUI("Loading meaning model… " + p.file.split("/").pop() + " " + Math.round(p.progress || 0) + "%"); });
@@ -343,16 +357,37 @@ function hl(text, q) {
   const r = new RegExp("(" + ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
   return arWrap(h.replace(r, "<mark>$1</mark>"));
 }
-const stripUrls = t => String(t || "").replace(/https?:\/\/\S+/g, "").replace(/\s{2,}/g, " ").trim(); // bare URLs are unbreakable tokens: under the 2-line CSS clamp the browser splits them mid-token and the "…" lands mid-word ("from t…"). The full answer on the card page keeps every link.
+const stripUrls = t => String(t || "").replace(/https?:\/\/\S+/g, "").replace(/\s{2,}/g, " ").trim(); // bare URLs are unbreakable tokens: the browser splits them mid-token and the "…" lands mid-word ("from t…"). The full answer on the card page keeps every link.
+// Defence in depth against scraped code leaking into snippets/card text:
+// drop any clause that looks like JS/CSS (Squarespace positionImage blocks
+// were in 9 cards' source data; the data is now clean — 0 markers in all
+// served JSONs — but a stale cached copy or a future scrape must never
+// show code to the reader). Prose clauses are kept exactly as-is.
+const CODE_MARK = /Math\.|targetWidth|targetHeight|objectPosition|positionImage|concat\(|\.style\.|function\s*\(|=>|valueX|valueY|overflowWidth|overflowHeight|parentDimensionWidth|parentDimensionHeight|focalPoint|imageEl/;
+function stripCode(t) {
+  t = String(t || "");
+  if (!CODE_MARK.test(t)) return t;
+  const parts = t.match(/[^.!?;\n]+[.!?;\n]?/g) || [t];
+  // A clause is dropped if it matches a code marker — or if it is just the
+  // lone word "style" (a fragment left when "imageEl.style.objectPosition"
+  // is split on "."; the word "style" in real prose always sits inside a
+  // longer clause, so that clause is kept). Verified: 0 clean texts in the
+  // dataset trigger CODE_MARK, so stripCode is a no-op on clean data.
+  const kept = parts.filter(p => !CODE_MARK.test(p) && !/\{[^}]*;[^}]*\}/.test(p) && !/^\s*style[.!?;\n]?\s*$/i.test(p));
+  return kept.join("").replace(/\s{2,}/g, " ").trim();
+}
 function snippet(c, q) {
-  // Word-boundary safety cap only; the .row .s CSS line-clamp does the visual truncation.
-  return hl(wordCap(stripUrls(c.a.replace(/\s+/g, " ")), 600), q);
+  // Pre-truncate to a word boundary at ~200 chars: at the 760px content
+  // width only ~220 chars fit in two lines, so the old 600-char cap never
+  // engaged and the CSS line-clamp cut mid-word. The JS truncation is now
+  // the only truncation (no line-clamp on .row .s).
+  return hl(wordCap(stripCode(stripUrls(c.a.replace(/\s+/g, " "))), 200), q);
 }
 // ---------- rendering ----------
 const topicName = id => T[id] ? T[id].icon + " " + T[id].name : id;
 const srcLabel = c => c.src;
 function row(c, q) {
-  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : arWrap(esc(wordCap(stripUrls(c.a.replace(/\s+/g, " ")), 600)))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>${IC_BOOK} ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>${IC_IMG} scans</span>` : ""}${c.x ? `<span>${IC_PEN} explained</span>` : ""}</div></div>`;
+  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : arWrap(esc(wordCap(stripCode(stripUrls(c.a.replace(/\s+/g, " "))), 200)))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>${IC_BOOK} ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>${IC_IMG} scans</span>` : ""}${c.x ? `<span>${IC_PEN} explained</span>` : ""}</div></div>`;
 }
 function rows(list, q, max = 60) {
   if (!list.length) return `<div class="empty">No matches. Try fewer words, a synonym (e.g. “wafat”, “tawaffa”), or a verse like 3:144.</div>`;
@@ -374,7 +409,7 @@ function drawChips() {
   el.querySelectorAll("[data-src]").forEach(b => b.onclick = () => { F.src = b.dataset.src; drawChips(); chipGo(); });
   el.querySelectorAll("[data-kind]").forEach(b => b.onclick = () => { F.kind = F.kind === b.dataset.kind ? "all" : b.dataset.kind; drawChips(); chipGo(); });
 }
-function paras(t) { return String(t || "").split(/\n{2,}/).map(p => p.trim()).filter(Boolean).map(p => `<p>${arWrap(md(esc(p).replace(/\n/g, "<br>")))}</p>`).join(""); }
+function paras(t) { return String(t || "").split(/\n{2,}/).map(p => stripCode(p.trim())).filter(Boolean).map(p => `<p>${arWrap(md(esc(p).replace(/\n/g, "<br>")))}</p>`).join(""); }
 function setNav(id) { document.querySelectorAll("nav.bot button").forEach(b => b.classList.toggle("on", b.id === id)); }
 function browse() {
   setNav("nHome");
@@ -388,6 +423,11 @@ function browse() {
 }
 function home() {
   setNav("nHome");
+  // Every #/ path must land on a clean home: clear any stale query, Smart
+  // Search status text and scroll position (a late search re-render racing
+  // a navigation used to repaint results over home).
+  $("#q").value = ""; const clr = $("#clr"); if (clr) clr.style.display = "none";
+  setSmartUI(""); closeLightbox(); window.scrollTo(0, 0);
   const saved = store.get("saved", []).map(i => BY[i]).filter(Boolean), recent = store.get("recent", []).map(i => BY[i]).filter(Boolean);
   const keys = D.cards.filter(c => c.o === "core").slice(0, 8);
   const ex = ["Jesus died 5:118", "tawaffa", "Khatam an-Nabiyyin meaning", "Muhammadi Begum", "apostasy punishment", "Lahori nabi", "eclipses Ramadan", "Trinity", "Imam Mahdi and Messiah same person", "Kashmir tomb"];
@@ -401,6 +441,7 @@ function home() {
   bindRows([]);
 }
 function results(q) {
+  const my = NAV; // guard the async re-renders below: a later navigation must not repaint results over a newer view
   const list = search(q, null);
   setNav("nHome");
   const byT = {}; list.forEach(c => byT[c.t] = (byT[c.t] || 0) + 1);
@@ -412,6 +453,7 @@ function results(q) {
   bindRows(list, q);
   // Section 3A: once enrichment.json arrives, re-render this query once with enriched weights.
   loadEnrichment().then(() => {
+    if (my !== NAV) return; // user navigated on: never re-render into the new view
     if (enrAppliedFor !== q && decodeURIComponent(location.hash.slice(1) || "") === "/s/" + q) { enrAppliedFor = q; route(); }
   });
   // Section 3C: send the query + top 3-5 retrieved entries to the Worker; render the cited synthesis with links.
@@ -439,6 +481,7 @@ function results(q) {
   if (SMART) {
     setSmartUI("Running Smart Search…");
     smartSearch(q).then(smartList => {
+      if (my !== NAV) return; // user navigated on: never write into the new view
       if (!smartList) return; // load failed or vectors missing: keyword results stay
       if (decodeURIComponent(location.hash.slice(1) || "") !== "/s/" + q) return; // user navigated on
       const box = $("#sres"); if (!box) return;
@@ -616,6 +659,11 @@ applyPrefs();
   D.topics.forEach(t => T[t.id] = t); D.cards.forEach(c => { BY[c.id] = c; prep(c); });
   $("#count").textContent = "· " + D.cards.length.toLocaleString() + " answers";
   drawChips(); route();
+  // Section 3B: probe for vectors in the background on load, so the Smart
+  // Search toggle shows a real state ("Checking…", then ready or a correct
+  // error) instead of looking ready while the first probe is still pending.
+  // checkVectors() used to run only on first Smart Search use.
+  checkVectors();
 })();
 if ("serviceWorker" in navigator) {
   navigator.serviceWorker.register("sw.js", { updateViaCache: "none" }).then(r => r.update()).catch(() => {});
