@@ -20,6 +20,29 @@ least one field). The 20 MB data files are never rewritten.
   the script checks and reports 0). Anything else suspicious is reported,
   never silently fixed.
 
+## `build-snippets.mjs` — precomputed search snippets (Round 5)
+
+```
+node scripts/build-snippets.mjs           # add/refresh `s` on every card
+node scripts/build-snippets.mjs --check   # verify only, no write
+```
+
+Writes a word-boundary-truncated snippet (`s`, ~200 chars) onto every card
+with a non-empty short answer (`a`) in `data/index.json`, using the exact
+pipeline the app renders with (stripUrls → stripCode → wordCap 200), so the
+stored `s` is byte-identical to what `snippet()` used to compute. The app
+prefers `c.s` and falls back to computing it for cards without one.
+
+Why in the data: the preview host caches the branch `index.html` and serves
+a stale copy on first access after a push (stale-while-revalidate — the
+first hit gets the previous version). A stale pre-round-3 page renders
+snippets with `wordCap(..., 600)` + a 2-line CSS line-clamp, which cuts
+visually mid-word ("The tomb o…"). A snippet that is already short and
+word-boundary-truncated in the data renders whole words under either
+renderer. The script verifies every snippet (word-boundary prefix of its
+own cleaned `a`, no JS tokens, ≤201 chars) and refuses to write if any
+fails; it changes nothing except adding `s` fields.
+
 ## `build-vectors.mjs` — semantic-search vectors (3B)
 
 ```

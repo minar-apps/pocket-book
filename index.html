@@ -142,11 +142,15 @@ const $ = s => document.querySelector(s), V = $("#view");
 const AI_WORKER_URL = "";
 // App version — MUST match VERSION in sw.js; bump both together on every
 // release. The service worker is registered with this version in its URL
-// (sw.js?v=pb-v9) because the branch preview host caches plain sw.js stale
+// (sw.js?v=pb-v10) because the branch preview host caches plain sw.js stale
 // (it served pb-v7 long after pb-v8 was pushed) while a ?v= URL is served
 // fresh — a stale plain sw.js pinned the old worker AND its old cached
 // index.html/data, which is how pre-clean data kept reappearing live.
-const APP_VERSION = "pb-v9";
+// NOTE: the preview host also caches plain index.html itself (stale-while-
+// revalidate): the first access after a push can still serve the previous
+// version, and only later accesses get the new one. That is why snippets
+// are precomputed in the data (c.s) and why the version is shown in More.
+const APP_VERSION = "pb-v10";
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem("pb_" + k)) ?? d } catch { return d } }, set(k, v) { try { localStorage.setItem("pb_" + k, JSON.stringify(v)) } catch {} } };
 let D, BY = {}, T = {}, BODY = {}, F = { src: "all", kind: "all" };
@@ -282,7 +286,22 @@ let SMART = store.get("smart", false);
 let VEC = null, vecPromise = null, pipePromise = null, vecState = "unknown"; // unknown | ok | missing | error
 let smartRunning = false;
 function setSmartUI(msg, isErr) { const el = $("#smartSt"); if (el) { el.textContent = msg || ""; el.classList.toggle("err", !!isErr); } }
-function checkVectors(retry = 0) { // cheap GET probe only; never downloads vectors.json.
+// Round 5 — Smart Search status ownership. Two first-load bugs:
+// (1) The "Checking Smart Search…" text was wiped the instant it was set:
+// route() clears #smartSt on every navigation, and the toggle handler calls
+// checkVectors() and then route() synchronously; the enrichment re-render
+// also calls route(). So the label was never seen, and a first attempt
+// looked dead. (2) checkVectors() had no in-flight dedup: a probe started
+// on load and another from the toggle/smartSearch() could run concurrently
+// and interleave their states.
+// smartBusy counts in-flight Smart operations (probe + model pipeline).
+// route() only clears the status when nothing Smart is running; when the
+// last operation settles after a navigation, the status is cleared then
+// (the op's own sui() is NAV-guarded and must not write onto the new view).
+let smartBusy = 0, smartBusyNav = 0, vecProbe = null;
+function smartInc() { if (smartBusy++ === 0) smartBusyNav = NAV; }
+function smartDec() { if (--smartBusy === 0 && NAV !== smartBusyNav) setSmartUI(""); }
+function checkVectors() { // cheap GET probe only; never downloads vectors.json.
   // NOTE: this used to be a HEAD request, but some static hosts reject HEAD
   // (the githack branch preview answers HEAD with 403 while GET is 200),
   // which wrongly disabled Smart Search with "vectors not built yet".
@@ -294,15 +313,22 @@ function checkVectors(retry = 0) { // cheap GET probe only; never downloads vect
   // NAV guard: this probe is async — if the user navigates away while it
   // is in flight, its status text must not land on the new view (a stale
   // "Smart Search: N meaning matches" used to persist on Home / card pages).
-  const my = NAV; const sui = (m, e) => { if (my === NAV) setSmartUI(m, e); };
   if (vecState === "ok") return Promise.resolve(true);
   if (vecState === "missing") return Promise.resolve(false);
+  if (vecProbe) return vecProbe; // a probe is already in flight: share it
+  smartInc();
+  vecProbe = probeVectors(0);
+  vecProbe.finally(() => { vecProbe = null; smartDec(); });
+  return vecProbe;
+}
+function probeVectors(retry) {
+  const my = NAV; const sui = (m, e) => { if (my === NAV) setSmartUI(m, e); };
   sui("Checking Smart Search…");
   const transient = () => {
     vecState = "error";
     if (retry < 1) {
       sui("Checking Smart Search… — retrying");
-      return new Promise(res => setTimeout(() => res(checkVectors(retry + 1)), 3000));
+      return new Promise(res => setTimeout(() => res(probeVectors(retry + 1)), 3000));
     }
     sui("Smart Search couldn’t be reached right now — it will retry when you turn it on.", true);
     return false;
@@ -340,7 +366,7 @@ function loadPipeline(onProgress) {
 }
 async function smartSearch(q) {
   if (smartRunning) return null;
-  smartRunning = true;
+  smartRunning = true; smartInc(); // route() must not wipe the status while the model loads
   // NAV guard: this pipeline takes seconds (model download + embedding).
   // Every status write below must only land if the user is STILL on the
   // search view that started it — otherwise a late "Smart Search: N meaning
@@ -369,7 +395,7 @@ async function smartSearch(q) {
   } catch (e) {
     sui("Smart Search couldn’t load (" + (e && e.message ? e.message : "network error") + "). Showing keyword results.", true);
     return null;
-  } finally { smartRunning = false; }
+  } finally { smartRunning = false; smartDec(); }
 }
 function hl(text, q) {
   let h = esc(text); const Q = terms(q); const ws = Q.list.flatMap(t => t.alts || []).filter(w => w.length > 2).sort((a, b) => b.length - a.length).slice(0, 12);
@@ -396,18 +422,22 @@ function stripCode(t) {
   const kept = parts.filter(p => !CODE_MARK.test(p) && !/\{[^}]*;[^}]*\}/.test(p) && !/^\s*style[.!?;\n]?\s*$/i.test(p));
   return kept.join("").replace(/\s{2,}/g, " ").trim();
 }
+// Round 5: snippets are precomputed in the data (c.s — see
+// scripts/build-snippets.mjs, same stripUrls -> stripCode -> wordCap 200
+// pipeline), so the rendered snippet never depends on which JS version
+// happens to run the first load. Fall back to computing it for cards
+// without `s`. Either way the text is already word-boundary-truncated
+// (~200 chars, so it fits two lines at the 760px content width with no
+// CSS truncation at all).
+const snipText = c => c.s || wordCap(stripCode(stripUrls(String(c.a || "").replace(/\s+/g, " "))), 200);
 function snippet(c, q) {
-  // Pre-truncate to a word boundary at ~200 chars: at the 760px content
-  // width only ~220 chars fit in two lines, so the old 600-char cap never
-  // engaged and the CSS line-clamp cut mid-word. The JS truncation is now
-  // the only truncation (no line-clamp on .row .s).
-  return hl(wordCap(stripCode(stripUrls(c.a.replace(/\s+/g, " "))), 200), q);
+  return hl(snipText(c), q);
 }
 // ---------- rendering ----------
 const topicName = id => T[id] ? T[id].icon + " " + T[id].name : id;
 const srcLabel = c => c.src;
 function row(c, q) {
-  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : arWrap(esc(wordCap(stripCode(stripUrls(c.a.replace(/\s+/g, " "))), 200)))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>${IC_BOOK} ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>${IC_IMG} scans</span>` : ""}${c.x ? `<span>${IC_PEN} explained</span>` : ""}</div></div>`;
+  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : arWrap(esc(snipText(c)))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>${IC_BOOK} ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>${IC_IMG} scans</span>` : ""}${c.x ? `<span>${IC_PEN} explained</span>` : ""}</div></div>`;
 }
 function rows(list, q, max = 60) {
   if (!list.length) return `<div class="empty">No matches. Try fewer words, a synonym (e.g. “wafat”, “tawaffa”), or a verse like 3:144.</div>`;
@@ -447,7 +477,11 @@ function home() {
   // Search status text and scroll position (a late search re-render racing
   // a navigation used to repaint results over home).
   $("#q").value = ""; const clr = $("#clr"); if (clr) clr.style.display = "none";
-  setSmartUI(""); closeLightbox(); window.scrollTo(0, 0);
+  // Round 5: same guard as route() — do not wipe "Checking Smart Search…"
+  // while a probe/pipeline is running; smartDec() clears it if the user
+  // navigated away meanwhile.
+  if (!smartBusy) setSmartUI("");
+  closeLightbox(); window.scrollTo(0, 0);
   const saved = store.get("saved", []).map(i => BY[i]).filter(Boolean), recent = store.get("recent", []).map(i => BY[i]).filter(Boolean);
   const keys = D.cards.filter(c => c.o === "core").slice(0, 8);
   const ex = ["Jesus died 5:118", "tawaffa", "Khatam an-Nabiyyin meaning", "Muhammadi Begum", "apostasy punishment", "Lahori nabi", "eclipses Ramadan", "Trinity", "Imam Mahdi and Messiah same person", "Kashmir tomb"];
@@ -474,7 +508,10 @@ function results(q) {
   // Section 3A: once enrichment.json arrives, re-render this query once with enriched weights.
   loadEnrichment().then(() => {
     if (my !== NAV) return; // user navigated on: never re-render into the new view
-    if (enrAppliedFor !== q && decodeURIComponent(location.hash.slice(1) || "") === "/s/" + q) { enrAppliedFor = q; route(); }
+    // Round 5: only re-render if the user has not typed past this query —
+    // route() would otherwise overwrite the box from the stale hash and
+    // drop keystrokes typed while enrichment was loading.
+    if (enrAppliedFor !== q && decodeURIComponent(location.hash.slice(1) || "") === "/s/" + q && $("#q").value.trim() === q) { enrAppliedFor = q; route(); }
   });
   // Section 3C: send the query + top 3-5 retrieved entries to the Worker; render the cited synthesis with links.
   const aiGo = $("#aiGo");
@@ -622,7 +659,7 @@ function more() {
   V.innerHTML = `<h2 class="sec">Settings</h2><div class="box"><div class="acts" style="margin:0;align-items:center">Text size <button class="btn" id="fm">A−</button><button class="btn" id="fp">A+</button></div><div class="acts" style="margin:10px 0 0;align-items:center">Theme ${["auto", "light", "dark"].map(t => `<button class="btn ${th === t ? "p" : ""}" data-th="${t}">${t}</button>`).join("")}</div></div>
   <div class="box"><div class="lbl">Use offline</div><p class="note" style="margin-top:0">Answers you open are kept for offline use. To keep everything (about 20 MB), tap below once on Wi-Fi.</p><button class="btn p" id="dl">Save all for offline</button> <span class="note" id="dls"></span></div>
   <div class="box"><div class="lbl">How to use the app</div><a href="guide/">Open the step-by-step guide →</a></div>
-  <h2 class="sec">Sources</h2><div class="box txt"><p>${[["Al Islam Digital Library","https://new.alislam.org/library"],["The Holy Quran (Ahmadiyya)","https://www.alislam.org/quran/"],["Ahmadi Answers","https://ahmadianswers.com"],["White Minaret","https://whiteminaret.org"],["Sunnah.com (hadith)","https://sunnah.com"]].map(([n,u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p><p class="note">All cards are drafts made from these sources — check quotations against the original before presenting.</p></div>`;
+  <h2 class="sec">Sources</h2><div class="box txt"><p>${[["Al Islam Digital Library","https://new.alislam.org/library"],["The Holy Quran (Ahmadiyya)","https://www.alislam.org/quran/"],["Ahmadi Answers","https://ahmadianswers.com"],["White Minaret","https://whiteminaret.org"],["Sunnah.com (hadith)","https://sunnah.com"]].map(([n,u]) => `<a href="${u}" target="_blank" rel="noopener">${n}</a>`).join(" · ")}</p><p class="note">All cards are drafts made from these sources — check quotations against the original before presenting.</p><p class="note">App version ${APP_VERSION} — if a preview still shows an older version here after a push, reload: the preview host can serve a cached copy for a while after a push.</p></div>`;
   $("#fm").onclick = () => { store.set("fs", Math.max(13, fs - 1)); applyPrefs(); more(); };
   $("#fp").onclick = () => { store.set("fs", Math.min(22, fs + 1)); applyPrefs(); more(); };
   V.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { store.set("theme", b.dataset.th); applyPrefs(); more(); });
@@ -642,7 +679,11 @@ function route() {
   // search view re-sets it itself when it is actually running. Likewise
   // the search box must not carry a stale query onto card / topic / More /
   // Saved / Study pages (only #/s/... syncs it from the hash, below).
-  setSmartUI("");
+  // Round 5: do NOT clear while a Smart operation is running — the
+  // "Checking Smart Search…" text was being wiped the instant it was set
+  // (toggle handler and enrichment re-render both call route() right after
+  // starting a probe). smartDec() clears it if the user navigated meanwhile.
+  if (!smartBusy) setSmartUI("");
   if (p[0] !== "s") { $("#q").value = ""; const clr = $("#clr"); if (clr) clr.style.display = "none"; }
   $("#fchips").style.display = (p[0] === "c" || p[0] === "more" || p[0] === "study" || p[0] === "saved") ? "none" : "flex";
   if (p[0] === "c") return card(p[1]);
@@ -651,7 +692,14 @@ function route() {
   if (p[0] === "saved") return saved();
   if (p[0] === "study") return study(p[1]);
   if (p[0] === "more") return more();
-  if (p[0] === "s" && p[1]) { if (q !== p.slice(1).join("/")) $("#q").value = p.slice(1).join("/"); return results(p.slice(1).join("/")); }
+  if (p[0] === "s" && p[1]) {
+    // Round 5: never overwrite the box while the user is typing in it — a
+    // stale route() (e.g. from the enrichment re-render) used to clobber
+    // in-flight keystrokes, dropping a letter ("crucified" -> "crucifid").
+    const hv = p.slice(1).join("/");
+    if (q !== hv && document.activeElement !== $("#q")) $("#q").value = hv;
+    return results(hv);
+  }
   if (!p.length) { // #/ is always home: a stale query left in the input must not keep showing old results
     if (q) { $("#q").value = ""; $("#clr").style.display = "none"; }
     return home();
@@ -667,7 +715,10 @@ function navToSearch(q) {
 }
 function onType() {
   const q = $("#q").value.trim(); $("#clr").style.display = q ? "block" : "none";
-  clearTimeout(tm); tm = setTimeout(() => navToSearch(q), 140);
+  // Round 5: read the value when the timer FIRES, not when the keystroke
+  // landed — a captured stale query could re-route (and route() would then
+  // overwrite the box from the hash), dropping a letter the user just typed.
+  clearTimeout(tm); tm = setTimeout(() => navToSearch($("#q").value.trim()), 140);
 }
 $("#q").addEventListener("input", onType);
 // Section 3B toggle: keyword search stays the default; Smart Search is opt-in
