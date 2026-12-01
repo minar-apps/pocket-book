@@ -163,7 +163,7 @@ const arWrap = h => String(h).replace(AR_RUN, m => `<span class="arb" lang="ar">
 // `* \x07` separators and anything with *, <, {, }, ;, = or control chars is left exactly as-is.
 const md = h => String(h).replace(/\*\*([\p{L}'’ ]+?)\*\*/gu, "<strong>$1</strong>").replace(/\*([\p{L}'’]+(?: [\p{L}'’]+)*)\*/gu, "<em>$1</em>");
 // Generous safety cap only, always at a word boundary with an ellipsis; visual truncation is the CSS line-clamp.
-const wordCap = (t, n) => { t = String(t || ""); if (t.length <= n) return t; const cut = t.slice(0, n); const sp = cut.lastIndexOf(" "); return (sp > n / 2 ? cut.slice(0, sp) : cut) + "…"; };
+const wordCap = (t, n) => { t = String(t || ""); if (t.length <= n) return t; const cut = t.slice(0, n); const sp = cut.lastIndexOf(" "); return (sp > 0 ? cut.slice(0, sp) : cut) + "…"; }; // always ends at a word boundary (never mid-word) when any space exists; only a single unbroken token is cut raw
 const AR_STRIP = /[ؐ-ًؚ-ٰٟۖ-ۭـ]/g;
 const norm = s => String(s || "").toLowerCase().replace(/[’‘`]/g, "'").replace(/[āáà]/g, "a").replace(/[īí]/g, "i").replace(/[ūú]/g, "u").replace(/[ḥ]/g, "h").replace(/[ṣ]/g, "s").replace(/[ḍ]/g, "d").replace(/[ṭ]/g, "t").replace(/[ẓ]/g, "z").replace(/ʿ|ʾ/g, "");
 const arNorm = s => String(s || "").replace(AR_STRIP, "").replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه");
@@ -272,16 +272,25 @@ let SMART = store.get("smart", false);
 let VEC = null, vecPromise = null, pipePromise = null, vecState = "unknown"; // unknown | ok | missing | error
 let smartRunning = false;
 function setSmartUI(msg, isErr) { const el = $("#smartSt"); if (el) { el.textContent = msg || ""; el.classList.toggle("err", !!isErr); } }
-function checkVectors() { // cheap HEAD check only; never downloads vectors.json
-  if (vecState !== "unknown") return Promise.resolve(vecState === "ok");
-  return fetch("data/vectors.json", { method: "HEAD" }).then(r => {
-    vecState = r.ok ? "ok" : "missing";
-    if (vecState === "missing") {
+function checkVectors() { // cheap GET probe only; never downloads vectors.json.
+  // NOTE: this used to be a HEAD request, but some static hosts reject HEAD
+  // (the githack branch preview answers HEAD with 403 while GET is 200),
+  // which wrongly disabled Smart Search with "vectors not built yet".
+  // A GET with the body cancelled after headers arrive proves the file
+  // exists without downloading it. Only "ok" is sticky: a transient
+  // failure ("missing"/"error") is re-probed on the next attempt.
+  if (vecState === "ok") return Promise.resolve(true);
+  return fetch("data/vectors.json").then(async r => {
+    try { if (r.body) await r.body.cancel(); } catch {}
+    if (r.status === 404) {
+      vecState = "missing";
       SMART = false; store.set("smart", false);
       const t = $("#smart"); if (t) { t.checked = false; t.disabled = true; }
       setSmartUI("Smart Search unavailable — vectors not built yet.", true);
+      return false;
     }
-    return vecState === "ok";
+    if (!r.ok) { vecState = "error"; return false; }
+    vecState = "ok"; return true;
   }).catch(() => { vecState = "error"; return false; });
 }
 function loadVectors() {
@@ -334,15 +343,16 @@ function hl(text, q) {
   const r = new RegExp("(" + ws.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|") + ")", "gi");
   return arWrap(h.replace(r, "<mark>$1</mark>"));
 }
+const stripUrls = t => String(t || "").replace(/https?:\/\/\S+/g, "").replace(/\s{2,}/g, " ").trim(); // bare URLs are unbreakable tokens: under the 2-line CSS clamp the browser splits them mid-token and the "…" lands mid-word ("from t…"). The full answer on the card page keeps every link.
 function snippet(c, q) {
-  // Full text (word-boundary safety cap only); the .row .s CSS line-clamp does the visual truncation.
-  return hl(wordCap(c.a.replace(/\s+/g, " "), 600), q);
+  // Word-boundary safety cap only; the .row .s CSS line-clamp does the visual truncation.
+  return hl(wordCap(stripUrls(c.a.replace(/\s+/g, " ")), 600), q);
 }
 // ---------- rendering ----------
 const topicName = id => T[id] ? T[id].icon + " " + T[id].name : id;
 const srcLabel = c => c.src;
 function row(c, q) {
-  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : arWrap(esc(wordCap(c.a, 600)))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>${IC_BOOK} ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>${IC_IMG} scans</span>` : ""}${c.x ? `<span>${IC_PEN} explained</span>` : ""}</div></div>`;
+  return `<div class="row" data-id="${c.id}"><div class="q">${q ? hl(c.q, q) : esc(c.q)}</div>${c.a ? `<div class="s">${q ? snippet(c, q) : arWrap(esc(wordCap(stripUrls(c.a.replace(/\s+/g, " ")), 600)))}</div>` : ""}<div class="meta"><span class="tag">${esc(topicName(c.t))}</span><span class="tag g">${esc(srcLabel(c))}</span>${c.h.r && !c.h.s ? `<span>${IC_BOOK} ${c.h.r} ref${c.h.r > 1 ? "s" : ""}</span>` : ""}${c.h.s ? `<span>${IC_IMG} scans</span>` : ""}${c.x ? `<span>${IC_PEN} explained</span>` : ""}</div></div>`;
 }
 function rows(list, q, max = 60) {
   if (!list.length) return `<div class="empty">No matches. Try fewer words, a synonym (e.g. “wafat”, “tawaffa”), or a verse like 3:144.</div>`;
@@ -571,7 +581,11 @@ function route() {
   if (p[0] === "study") return study(p[1]);
   if (p[0] === "more") return more();
   if (p[0] === "s" && p[1]) { if (q !== p.slice(1).join("/")) $("#q").value = p.slice(1).join("/"); return results(p.slice(1).join("/")); }
-  return q ? results(q) : (F.src !== "all" || F.kind !== "all") ? browse() : home();
+  if (!p.length) { // #/ is always home: a stale query left in the input must not keep showing old results
+    if (q) { $("#q").value = ""; $("#clr").style.display = "none"; }
+    return home();
+  }
+  return (F.src !== "all" || F.kind !== "all") ? browse() : home();
 }
 let tm;
 function navToSearch(q) {
